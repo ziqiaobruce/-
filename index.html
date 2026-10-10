@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="styles.css" />
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   </head>
-  <body>
+  <body class="tools-closed">
     <aside class="rail">
       <a class="brand" href="#" aria-label="拾光首页"
         ><span class="brand-symbol">m<span>·</span></span></a
@@ -47,9 +47,9 @@
       <main id="studio-page">
         <section class="page-heading">
           <div>
-            <div class="eyebrow">YOUR LIFE, ON DISPLAY</div>
-            <h1>让每一段经历，都有它的位置<span>。</span></h1>
-            <p>收藏旅途的印记，策展属于你的世界。</p>
+            <div class="eyebrow">A SANCTUARY FOR YOUR LEGEND</div>
+            <h1>为你的传奇，建一座殿堂<span>。</span></h1>
+            <p>越过门扉，让平凡的记忆成为不朽的珍藏。</p>
           </div>
           <div class="museum-name">
             <div class="museum-monogram"><i data-icon="museum"></i></div>
@@ -70,9 +70,17 @@
           <section class="studio-panel">
             <div class="room-bar">
               <div class="room-tabs" id="room-tabs"></div>
-              <button class="add-room" id="add-room">
-                <i data-icon="plus"></i>新建分馆
-              </button>
+              <div class="hall-toolbar">
+                <button
+                  class="add-room"
+                  id="toggle-tools"
+                  aria-expanded="false"
+                >
+                  <i data-icon="edit"></i><span>装修展馆</span></button
+                ><button class="add-room" id="add-room">
+                  <i data-icon="plus"></i>新建分馆
+                </button>
+              </div>
             </div>
             <div class="viewport" id="viewport">
               <div id="scene"></div>
@@ -81,16 +89,35 @@
                   ><span class="tiny-dot"></span
                   ><b id="room-caption">记忆主厅</b
                   ><span class="caption-divider">/</span
-                  ><span id="theme-caption">欧式 · 古典艺廊</span></span
+                  ><span id="theme-caption">欧式 · 帝国圣殿</span></span
                 ><span class="live-tag">3D 实时预览</span>
               </div>
-              <div class="scene-note">
+              <div class="scene-note" id="hall-title">
                 <span class="note-line"></span
-                ><span>一座博物馆，<br />一千种关于你的故事。</span>
+                ><span
+                  ><small>THE HALL OF MEMORIES</small><strong>记忆的殿堂</strong
+                  ><em>你的故事，值得如此庄严地被珍藏。</em></span
+                >
               </div>
               <div class="scene-instructions" id="scene-instructions">
                 <i data-icon="mouse"></i
-                ><span>拖动旋转 · 滚轮缩放 · 点击展品</span>
+                ><span>拖动环顾 · WASD / 方向键行走 · 点击展品</span>
+              </div>
+              <button class="enter-hall" id="enter-hall">
+                步入殿堂 <i data-icon="arrow"></i>
+              </button>
+              <span id="walk-label" class="walk-label">沉浸漫游</span>
+              <div
+                class="walk-controls"
+                id="walk-controls"
+                aria-label="展馆行走控制"
+              >
+                <button data-walk="forward" aria-label="向前行走">↑</button>
+                <div>
+                  <button data-walk="left" aria-label="向左行走">←</button
+                  ><button data-walk="back" aria-label="向后行走">↓</button
+                  ><button data-walk="right" aria-label="向右行走">→</button>
+                </div>
               </div>
               <div class="scene-controls">
                 <button class="icon-button" id="zoom-out" title="缩小">
@@ -112,9 +139,10 @@
             </div>
             <div class="view-bottom">
               <span
-                ><i data-icon="sparkles"></i><b id="view-theme-name">古典艺廊</b
-                ><span class="dot-separator">·</span>让珍藏与建筑相映成趣</span
-              ><span class="view-key"><kbd>↔</kbd> 自由探索</span>
+                ><i data-icon="sparkles"></i><b id="view-theme-name">帝国圣殿</b
+                ><span class="dot-separator">·</span
+                >穹顶之下，每一件珍藏都有它的荣光</span
+              ><span class="view-key"><kbd>W A S D</kbd> 自由探索</span>
             </div>
           </section>
           <aside class="design-panel">
@@ -137,7 +165,7 @@
                     <div class="mini-plinth"></div>
                     <div class="mini-floor"></div>
                   </div>
-                  <span><b>古典艺廊</b><small>EUROPEAN</small></span
+                  <span><b>帝国圣殿</b><small>EUROPEAN</small></span
                   ><span class="style-check"
                     ><i data-icon="check"></i
                   ></span></button
@@ -149,7 +177,7 @@
                     <div class="mini-plinth"></div>
                     <div class="mini-floor"></div>
                   </div>
-                  <span><b>东方雅集</b><small>CHINESE</small></span
+                  <span><b>东方宫阙</b><small>CHINESE</small></span
                   ><span class="style-check"
                     ><i data-icon="check"></i
                   ></span></button
@@ -161,7 +189,7 @@
                     <div class="mini-plinth"></div>
                     <div class="mini-floor"></div>
                   </div>
-                  <span><b>沙漠秘境</b><small>EGYPTIAN</small></span
+                  <span><b>法老秘殿</b><small>EGYPTIAN</small></span
                   ><span class="style-check"><i data-icon="check"></i></span>
                 </button>
               </div>

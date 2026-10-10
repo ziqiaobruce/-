@@ -18,6 +18,7 @@ const assert = require("node:assert/strict");
     await page.waitForSelector("#loading.done");
     assert.equal(await page.locator("canvas").count(), 1);
     assert.equal(await page.locator("[data-room]").count(), 3);
+    await page.click("#toggle-tools");
     await page.click('[data-theme="chinese"]');
     assert.match(await page.locator("#theme-caption").textContent(), /中式/);
     await page.click('[data-color="sage"]');
@@ -29,6 +30,8 @@ const assert = require("node:assert/strict");
       await page.locator("#plant-toggle").getAttribute("aria-pressed"),
       "false",
     );
+    if (await page.locator(".design-panel").isHidden())
+      await page.click("#toggle-tools");
     await page.click('[data-tab="display"]');
     await page.click("#add-pedestal");
     assert.match(
@@ -68,6 +71,8 @@ const assert = require("node:assert/strict");
       .locator('[data-place="mountain"]')
       .first()
       .click({ force: true });
+    if (await page.locator(".design-panel").isHidden())
+      await page.click("#toggle-tools");
     await page.click('[data-tab="display"]');
     await page.click("#remove-display");
     assert.equal(await page.locator("#selected-type").textContent(), "未选择");
@@ -86,13 +91,11 @@ const assert = require("node:assert/strict");
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
       "base64",
     );
-    await page
-      .locator("#file-input")
-      .setInputFiles({
-        name: "我的第一张照片.png",
-        mimeType: "image/png",
-        buffer: png,
-      });
+    await page.locator("#file-input").setInputFiles({
+      name: "我的第一张照片.png",
+      mimeType: "image/png",
+      buffer: png,
+    });
     await page.waitForFunction(
       () => document.querySelector("#collection-count").textContent === "09",
     );
@@ -119,6 +122,8 @@ const assert = require("node:assert/strict");
     await page.click("#demo-checkin");
     assert.equal(await page.locator("#studio-page").isVisible(), true);
     await page.click('[data-room="main"]');
+    if (await page.locator(".design-panel").isHidden())
+      await page.click("#toggle-tools");
     await page.click('[data-tab="space"]');
     await page.click('[data-theme="european"]');
     await page.click("#save-button");

@@ -221,7 +221,7 @@ let collection = [...seedCollection],
   preview = false;
 const themes = {
   european: {
-    name: "古典艺廊",
+    name: "帝国圣殿",
     label: "欧式",
     wall: 0xd9d7c9,
     floor: 0xddd9cb,
@@ -230,7 +230,7 @@ const themes = {
     wood: 0x6b705b,
   },
   chinese: {
-    name: "东方雅集",
+    name: "东方宫阙",
     label: "中式",
     wall: 0xc1c5b0,
     floor: 0xbfc1aa,
@@ -239,7 +239,7 @@ const themes = {
     wood: 0x605544,
   },
   egyptian: {
-    name: "沙漠秘境",
+    name: "法老秘殿",
     label: "埃及式",
     wall: 0xd7c39f,
     floor: 0xd1ba8d,
@@ -532,7 +532,15 @@ $("#plant-toggle").onclick = () => {
   updateRoomUI();
   buildRoom();
 };
+function setToolsOpen(open) {
+  document.body.classList.toggle("tools-closed", !open);
+  $("#toggle-tools").setAttribute("aria-expanded", String(open));
+  $("#toggle-tools span").textContent = open ? "收起装修" : "装修展馆";
+}
+$("#toggle-tools").onclick = () =>
+  setToolsOpen(document.body.classList.contains("tools-closed"));
 function switchDesignTab(tab) {
+  setToolsOpen(true);
   $$("[data-tab]").forEach((b) =>
     b.classList.toggle("active", b.dataset.tab === tab),
   );
@@ -569,7 +577,7 @@ for (const [id, key] of [
     if (!item) return;
     item[key] = Number(e.target.value);
     const obj = itemGroups.get(item.id);
-    obj.position.set(item.x, 0, item.z);
+    obj.position.copy(exhibitionPosition(item));
     obj.rotation.y = THREE.MathUtils.degToRad(item.rot);
     updateHighlight();
     markDirty();
@@ -584,7 +592,7 @@ $("#move-mode").onclick = () => {
     (moveMode ? "正在布置 · 点击结束" : "开启拖动布置");
   $("#scene-instructions span").textContent = moveMode
     ? "拖动展位移动 · 点击选择展品"
-    : "拖动旋转 · 滚轮缩放 · 点击展品";
+    : "拖动环顾 · WASD / 方向键行走 · 点击展品";
 };
 $("#add-pedestal").onclick = () => {
   if (room().items.length >= 18) {
@@ -624,6 +632,10 @@ function setPreview(value) {
   selectedId = null;
   updateSelectionUI();
   updateHighlight();
+  if (value) {
+    topView = false;
+    resetEntrance();
+  }
   requestAnimationFrame(resizeScene);
 }
 $("#preview-button").onclick = () => setPreview(!preview);
@@ -643,7 +655,7 @@ $$("[data-page]").forEach((b) => (b.onclick = () => navigate(b.dataset.page)));
 $$("[data-back]").forEach((b) => (b.onclick = () => navigate("studio")));
 $("#help-button").onclick = () =>
   modal(
-    '<div class="modal-eyebrow">WELCOME TO YOUR MUSEUM</div><h2>一座关于你的博物馆</h2><p>① 选择建筑风格、空间配色与光线，为展馆定下基调。</p><p>② 点击展品，使用「展位布置」中的滑杆或拖动模式移动展位。</p><p>③ 上传照片与视频，在藏品卡片点击「布展」；选中展位时会替换该展位，否则会添加新展位。</p><p>④ 创建独立分馆，收藏不同主题的故事。完成后点击「保存展馆」。</p><div class="view-hint">当前为本地原型。布局保存在此浏览器，上传媒体保存在 IndexedDB；清除浏览器数据会移除它们。游客视角是本机预览，尚未开放公开分享或账号同步。</div>',
+    '<div class="modal-eyebrow">WELCOME TO YOUR MUSEUM</div><h2>一座关于你的博物馆</h2><p>① 点击「步入殿堂」，使用 WASD、方向键或屏幕箭头行走；拖动画面环顾。</p><p>② 点击「装修展馆」调整建筑、配色和光线。布展时可切换俯视图，选中展品后用滑杆或拖动模式移动展位。</p><p>③ 上传照片与视频，在藏品卡片点击「布展」；选中展位时会替换该展位，否则会添加新展位。</p><p>④ 创建独立分馆，收藏不同主题的故事。完成后点击「保存展馆」。</p><div class="view-hint">当前为本地原型。布局保存在此浏览器，上传媒体保存在 IndexedDB；清除浏览器数据会移除它们。游客视角是本机预览，尚未开放公开分享或账号同步。</div>',
   );
 $("#profile-button").onclick = () =>
   modal(
@@ -736,22 +748,27 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 $("#scene").appendChild(renderer.domElement);
-const camera = new THREE.OrthographicCamera(-9, 9, 8, -8, 0.1, 100);
-let cameraAngle = 0.7,
-  cameraElevation = 0.64,
+const visitorCamera = new THREE.PerspectiveCamera(62, 1.6, 0.1, 100);
+const planCamera = new THREE.OrthographicCamera(-22, 22, 20, -20, 0.1, 100);
+let camera = visitorCamera,
   zoom = 1,
-  topView = false;
+  topView = false,
+  lookYaw = 0,
+  lookPitch = 0.085;
+const walkPosition = new THREE.Vector3(0, 3.2, 13);
 const ambient = new THREE.AmbientLight(0xfffae9, 1.7);
 scene.add(ambient);
 const sun = new THREE.DirectionalLight(0xfff2d3, 3.7);
-sun.position.set(-5, 14, 9);
+sun.position.set(-3, 10, 8);
+sun.target.position.set(0, 0, -10);
+scene.add(sun.target);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, {
-  left: -12,
-  right: 12,
-  top: 12,
-  bottom: -12,
+  left: -18,
+  right: 18,
+  top: 24,
+  bottom: -24,
   near: 1,
   far: 50,
 });
@@ -760,7 +777,7 @@ sun.shadow.normalBias = 0.035;
 sun.shadow.radius = 4;
 scene.add(sun);
 const fill = new THREE.DirectionalLight(0xe9efee, 1.1);
-fill.position.set(8, 6, -4);
+fill.position.set(1, 5, -19);
 scene.add(fill);
 let architecture = new THREE.Group();
 scene.add(architecture);
@@ -937,6 +954,147 @@ function clearGroup(group) {
   disposeMaterials.forEach((m) => m.dispose());
   group.clear();
 }
+// The grand hall shares one layout coordinate system with the existing editor.
+const exhibitionPosition = (item) =>
+  new THREE.Vector3(item.x * 1.6, 0, item.z * 2.5 - 6);
+let ceilingGroup;
+function galleryBanner(x, z, t) {
+  const darkCloth =
+    room().theme === "chinese"
+      ? 0x773d2d
+      : room().theme === "egyptian"
+        ? 0x2c5c61
+        : 0x63302d;
+  const cloth = mat(darkCloth, { side: THREE.DoubleSide, roughness: 1 });
+  box(1.4, 3.6, 0.05, cloth, architecture, x, 6.25, z);
+  const edge = mat(t.metal, { metalness: 0.65, roughness: 0.38 });
+  for (const dx of [-0.62, 0.62])
+    box(0.025, 3.5, 0.025, edge, architecture, x + dx, 6.25, z + 0.05);
+  box(1.65, 0.1, 0.12, edge, architecture, x, 8.08, z);
+  const crest = mesh(
+    new THREE.TorusGeometry(0.34, 0.025, 8, 48),
+    edge,
+    architecture,
+    x,
+    6.5,
+    z + 0.08,
+  );
+  const star = mesh(
+    new THREE.OctahedronGeometry(0.21, 0),
+    edge,
+    architecture,
+    x,
+    6.5,
+    z + 0.09,
+  );
+  star.scale.set(0.5, 1.7, 0.15);
+  box(0.022, 0.5, 0.025, edge, architecture, x, 5.85, z + 0.08);
+  const pennant = new THREE.Shape();
+  pennant.moveTo(-0.7, 0);
+  pennant.lineTo(0.7, 0);
+  pennant.lineTo(0, -0.6);
+  pennant.closePath();
+  mesh(new THREE.ShapeGeometry(pennant), cloth, architecture, x, 4.47, z);
+}
+function vaultedRib(z, material, parent = architecture) {
+  const pts = [];
+  for (let n = 0; n <= 40; n++) {
+    const a = (n / 40) * Math.PI;
+    pts.push(new THREE.Vector3(6.8 * Math.cos(a), 7.5 + 4 * Math.sin(a), z));
+  }
+  mesh(
+    new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3(pts),
+      48,
+      0.095,
+      8,
+      false,
+    ),
+    material,
+    parent,
+  );
+}
+function chandelier(z, t) {
+  const g = new THREE.Group();
+  ceilingGroup.add(g);
+  g.position.set(0, 7.7, z);
+  const bronze = mat(t.metal, { metalness: 0.8, roughness: 0.32 });
+  const chain = cylinder(0.035, 0.035, 3.1, bronze, g, 0, 1.7, 0, 8);
+  for (const radius of [1.35, 0.95]) {
+    const ring = mesh(
+      new THREE.TorusGeometry(radius, 0.065, 8, 64),
+      bronze,
+      g,
+      0,
+      radius === 1.35 ? 0 : 0.35,
+      0,
+    );
+    ring.rotation.x = Math.PI / 2;
+  }
+  const candle = mat(0xe8d0a5, { emissive: 0xffbb50, emissiveIntensity: 2.7 });
+  for (let n = 0; n < 10; n++) {
+    const a = (n / 10) * Math.PI * 2,
+      x = Math.cos(a) * 1.35,
+      y = Math.sin(a) * 1.35;
+    const arm = cylinder(0.03, 0.03, 0.65, bronze, g, x, 0.25, y, 8);
+    cylinder(0.1, 0.12, 0.07, bronze, g, x, 0.56, y, 12);
+    cylinder(0.036, 0.036, 0.23, mat(0xe4d6b6), g, x, 0.69, y, 8);
+    const flame = mesh(
+      new THREE.SphereGeometry(0.06, 8, 8),
+      candle,
+      g,
+      x,
+      0.86,
+      y,
+    );
+    flame.scale.y = 1.9;
+  }
+  for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+    const points = [
+      new THREE.Vector3(0, 1.6, 0),
+      new THREE.Vector3(Math.cos(a) * 0.6, 0.75, Math.sin(a) * 0.6),
+      new THREE.Vector3(Math.cos(a) * 1.35, 0, Math.sin(a) * 1.35),
+    ];
+    mesh(
+      new THREE.TubeGeometry(
+        new THREE.CatmullRomCurve3(points),
+        12,
+        0.025,
+        6,
+        false,
+      ),
+      bronze,
+      g,
+    );
+  }
+  architecture.add(
+    new THREE.PointLight(0xffc474, 85, 22, 2).translateY(7).translateZ(z),
+  );
+}
+function monumentalArch(x, z, width, height, stone, gold) {
+  mesh(
+    new THREE.ShapeGeometry(archShape(width, height)),
+    mat(0x28352f, { roughness: 0.7 }),
+    architecture,
+    x,
+    0.2,
+    z,
+  );
+  archFrame(width + 0.5, height + 0.35, 0.23, stone, x, z + 0.06);
+  archFrame(width - 0.2, height - 0.12, 0.045, gold, x, z + 0.25);
+}
+function guardian(x, z, t) {
+  const g = new THREE.Group();
+  architecture.add(g);
+  g.position.set(x, 0, z);
+  g.scale.setScalar(2.35);
+  const stone = mat(t.column, { map: stoneMap });
+  box(1, 0.4, 0.85, stone, g, 0, 0.2, 0);
+  box(0.85, 0.5, 0.75, stone, g, 0, 0.6, 0);
+  buildArtifact("bust", g, 0.88);
+  const robe = mesh(new THREE.ConeGeometry(0.42, 1.05, 8), stone, g, 0, 1.3, 0);
+  robe.scale.z = 0.7;
+}
 function buildRoom() {
   clearGroup(architecture);
   itemGroups.clear();
@@ -944,160 +1102,357 @@ function buildRoom() {
   const r = room(),
     t = themes[r.theme],
     wallColor = r.color === "ivory" ? t.wall : colors[r.color].value;
-  const wall = mat(wallColor, { map: stoneMap }),
-    stone = mat(t.column, { map: stoneMap }),
-    floor = mat(t.floor, { map: stoneMap }),
-    gold = mat(t.metal, { metalness: 0.4, roughness: 0.46 }),
+  const base = new THREE.Color(wallColor).multiplyScalar(0.59);
+  const wall = mat(base, { map: stoneMap }),
+    stone = mat(new THREE.Color(t.column).multiplyScalar(0.78), {
+      map: stoneMap,
+    });
+  const gold = mat(t.metal, { metalness: 0.76, roughness: 0.34 }),
     dark = mat(t.wood);
-  box(13.3, 0.25, 10.3, stone, architecture, 0, -0.14, 0);
-  box(13.12, 0.07, 10.12, gold, architecture, 0, -0.02, 0);
-  box(12.95, 0.06, 9.95, floor, architecture, 0, 0.04, 0);
-  for (let x = 0; x < 13; x++)
-    for (let z = 0; z < 10; z++) {
-      const c = new THREE.Color(t.floor);
-      if ((x + z) % 2) c.multiplyScalar(0.955);
+  scene.background = new THREE.Color(0x141d1b);
+  scene.fog = new THREE.Fog(0x202622, 36, 74);
+  ceilingGroup = new THREE.Group();
+  ceilingGroup.name = "vault";
+  architecture.add(ceilingGroup);
+  // Thirty-six metres of nave, flanked by two exhibition aisles.
+  box(22.2, 0.4, 36.4, stone, architecture, 0, -0.2, -4);
+  for (let x = 0; x < 11; x++)
+    for (let z = 0; z < 18; z++) {
+      const c = new THREE.Color((x + z) % 2 ? 0x686d5d : 0xa9a997);
+      if (r.theme === "egyptian") c.lerp(new THREE.Color(0xc4ab7c), 0.5);
+      if (r.theme === "chinese") c.lerp(new THREE.Color(0x716d5c), 0.25);
       box(
-        0.983,
-        0.014,
-        0.983,
-        mat(c, { map: stoneMap }),
+        1.975,
+        0.04,
+        1.975,
+        mat(c, { map: stoneMap, roughness: 0.36, metalness: 0.08 }),
         architecture,
-        x - 6,
-        0.078,
-        z - 4.5,
+        x * 2 - 10,
+        0.02,
+        z * 2 - 21,
       );
     }
-  for (const z of [-4.7, 4.7])
-    box(12.55, 0.016, 0.028, gold, architecture, 0, 0.09, z);
-  for (const x of [-6.2, 6.2])
-    box(0.028, 0.016, 9.45, gold, architecture, x, 0.09, 0);
-  const ring = mesh(
-    new THREE.RingGeometry(2.15, 2.18, 96),
+  const carpet = mat(
+    r.theme === "chinese"
+      ? 0x783e2d
+      : r.theme === "egyptian"
+        ? 0x285d60
+        : 0x652d2b,
+    { roughness: 1 },
+  );
+  box(3.2, 0.025, 29, carpet, architecture, 0, 0.07, -0.5);
+  for (const x of [-1.43, 1.43])
+    box(0.035, 0.028, 29, gold, architecture, x, 0.08, -0.5);
+  for (const z of [-11, -3, 5, 11]) {
+    const motif = mesh(
+      new THREE.RingGeometry(0.43, 0.46, 4),
+      gold,
+      architecture,
+      0,
+      0.085,
+      z,
+    );
+    motif.rotation.x = -Math.PI / 2;
+    motif.rotation.z = Math.PI / 4;
+  }
+  for (const x of [-10.9, 10.9]) {
+    box(0.36, 10, 36, wall, architecture, x, 5, -4);
+    box(0.6, 0.45, 36, stone, architecture, x, 0.22, -4);
+    box(0.6, 0.25, 36, stone, architecture, x, 8.7, -4);
+  }
+  box(22, 12, 0.4, wall, architecture, 0, 6, -22);
+  // The high sanctuary wall is the focal point of the entry view.
+  monumentalArch(0, -21.7, 6.4, 10.5, stone, gold);
+  for (const x of [-8.2, 8.2]) monumentalArch(x, -21.68, 3.1, 7.2, stone, gold);
+  const halo = mesh(
+    new THREE.TorusGeometry(1.6, 0.045, 10, 96),
     gold,
     architecture,
     0,
-    0.095,
-    0.2,
+    6.5,
+    -21.2,
   );
-  ring.rotation.x = -Math.PI / 2;
-  const ring2 = mesh(
-    new THREE.RingGeometry(2.28, 2.3, 96),
-    gold,
+  mesh(
+    new THREE.CircleGeometry(1.5, 64),
+    mat(0x46645d, { emissive: 0x4a6e60, emissiveIntensity: 0.55 }),
     architecture,
     0,
-    0.095,
-    0.2,
+    6.5,
+    -21.28,
   );
-  ring2.rotation.x = -Math.PI / 2;
-  box(13, 0.36, 0.4, stone, architecture, 0, 0.25, -5);
-  box(13, 3.6, 0.24, wall, architecture, 0, 2.2, -5);
-  box(0.24, 3.9, 10, wall, architecture, -6.5, 2.06, 0);
-  box(0.36, 0.4, 10, stone, architecture, -6.5, 0.28, 0);
-  box(13.4, 0.16, 0.55, stone, architecture, 0, 4.05, -5);
-  box(0.54, 0.16, 10.15, stone, architecture, -6.5, 4.05, 0);
-  box(13.25, 0.12, 0.37, stone, architecture, 0, 3.81, -4.9);
-  box(0.4, 0.12, 10.1, stone, architecture, -6.4, 3.81, 0);
+  const rays = mat(0xc0ab70, { metalness: 0.6 });
+  for (let n = 0; n < 16; n++) {
+    const a = (n / 16) * Math.PI * 2;
+    const ray = box(
+      0.035,
+      0.45,
+      0.04,
+      rays,
+      architecture,
+      Math.sin(a) * 1.94,
+      6.5 + Math.cos(a) * 1.94,
+      -21.15,
+    );
+    ray.rotation.z = -a;
+  }
+  // Clerestory windows and side recesses bring rhythm and daylight to the long hall.
+  const glass = mat(0x91a699, {
+    emissive: 0x91b4a6,
+    emissiveIntensity: 0.52,
+    roughness: 0.5,
+    side: THREE.DoubleSide,
+  });
+  for (const side of [-1, 1])
+    for (const z of [-17, -9, -1, 7]) {
+      const recess = new THREE.Group();
+      architecture.add(recess);
+      recess.position.set(side * 10.68, 0.7, z);
+      recess.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2;
+      const aperture = mesh(
+        new THREE.ShapeGeometry(archShape(2.8, 6.8)),
+        mat(0x293630),
+        recess,
+        0,
+        0,
+        0,
+      );
+      const shape = archShape(1.9, 3.8);
+      const window = mesh(
+        new THREE.ShapeGeometry(shape),
+        glass,
+        recess,
+        0,
+        2.7,
+        0.06,
+      );
+      window.castShadow = false;
+      box(0.065, 3.65, 0.05, gold, recess, 0, 4.5, 0.13);
+      for (const y of [3.65, 4.75, 5.85])
+        box(1.92, 0.05, 0.05, gold, recess, 0, y, 0.13);
+      box(3.1, 0.2, 0.25, stone, recess, 0, 0.05, 0.1);
+      box(0.16, 6.5, 0.2, stone, recess, -1.52, 3.3, 0.08);
+      box(0.16, 6.5, 0.2, stone, recess, 1.52, 3.3, 0.08);
+      const upper = mesh(
+        new THREE.TorusGeometry(1.53, 0.09, 8, 40, Math.PI),
+        stone,
+        recess,
+        0,
+        5.26,
+        0.08,
+      );
+    }
+  // Giant columns and transverse arches define human scale.
+  for (const z of [-18, -10, -2, 6, 13])
+    for (const x of [-6.8, 6.8]) {
+      const countBefore = architecture.children.length;
+      buildColumn(x, z, t);
+      const column = architecture.children[countBefore];
+      column.scale.set(2.1, 1.88, 2.1);
+      if (r.theme === "european") {
+        galleryBanner(x + Math.sign(x) * 0.06, z + 0.8, t);
+      }
+      if (r.theme === "egyptian") {
+        for (let n = 0; n < 3; n++)
+          cylinder(0.47, 0.47, 0.07, gold, architecture, x, 2 + n * 1.5, z);
+      }
+      if (r.theme === "chinese") {
+        box(2.1, 0.28, 1.4, dark, architecture, x, 8, z);
+        box(1.5, 0.25, 2, dark, architecture, x, 7.7, z);
+      }
+    }
   if (r.theme === "european") {
-    for (const x of [-4.25, 0, 4.25]) {
-      mesh(
-        new THREE.ShapeGeometry(archShape(2.3, 3.12)),
-        mat(0xa9ae99),
-        architecture,
-        x,
-        0.2,
-        -4.86,
-      );
-      archFrame(2.55, 3.27, 0.16, stone, x, -4.82);
-      archFrame(2.17, 3.03, 0.045, gold, x, -4.65);
-      if (x === 0) {
-        const niche = mesh(
-          new THREE.ShapeGeometry(archShape(1.99, 2.92)),
-          mat(0x747d68),
-          architecture,
-          x,
-          0.19,
-          -4.61,
-        );
-        box(1.9, 0.11, 0.4, stone, architecture, 0, 0.23, -4.43);
-        box(0.05, 1.45, 0.035, gold, architecture, 0, 1.1, -4.59);
+    const vertices = [],
+      indices = [];
+    for (let n = 0; n <= 40; n++) {
+      const a = (n / 40) * Math.PI;
+      for (const z of [-22, 14])
+        vertices.push(6.8 * Math.cos(a), 7.5 + 4 * Math.sin(a), z);
+      if (n < 40) {
+        const k = n * 2;
+        indices.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
       }
     }
-    for (const x of [-6.2, -2.15, 2.15, 6.2]) buildColumn(x, -4.65, t);
-    buildColumn(-6.15, 3.9, t);
-    buildColumn(6.15, -4.65, t);
+    const vault = new THREE.BufferGeometry();
+    vault.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(vertices, 3),
+    );
+    vault.setIndex(indices);
+    vault.computeVertexNormals();
+    const roof = mesh(
+      vault,
+      mat(0x465048, { map: stoneMap, side: THREE.DoubleSide }),
+      ceilingGroup,
+    );
+    roof.castShadow = false;
+    for (const z of [-21, -13, -5, 3, 11]) vaultedRib(z, gold, ceilingGroup);
+    box(0.065, 0.07, 36, gold, ceilingGroup, 0, 11.51, -4);
+    for (const side of [-1, 1])
+      for (const z of [-17, -9, -1, 7]) {
+        const crown = mesh(
+          new THREE.OctahedronGeometry(0.17),
+          gold,
+          ceilingGroup,
+          side * 4.6,
+          10.47,
+          z,
+        );
+        crown.scale.set(1, 0.7, 1);
+      }
   } else if (r.theme === "chinese") {
-    for (const x of [-4.25, 0, 4.25]) {
-      box(2.7, 2.55, 0.08, dark, architecture, x, 1.92, -4.81);
-      box(2.5, 2.32, 0.06, mat(0xb1b9a0), architecture, x, 1.92, -4.75);
-      for (let n = -2; n <= 2; n++) {
-        box(0.04, 2.32, 0.06, dark, architecture, x + n * 0.45, 1.92, -4.69);
-        box(2.5, 0.04, 0.06, dark, architecture, x, 1.92 + n * 0.45, -4.68);
+    box(22, 0.2, 36, mat(0x353c30), ceilingGroup, 0, 9.7, -4);
+    for (const z of [-21, -17, -13, -9, -5, -1, 3, 7, 11]) {
+      box(22, 0.24, 0.35, dark, ceilingGroup, 0, 9.2, z);
+      box(14, 0.34, 0.52, dark, ceilingGroup, 0, 8.3, z);
+    }
+    for (const x of [-8, -4, 0, 4, 8])
+      box(0.18, 0.14, 36, gold, ceilingGroup, x, 9.3, -4);
+    for (const z of [-14, -5, 4])
+      for (const x of [-4, 4]) {
+        const lantern = mat(0xc09557, {
+          emissive: 0xd99f3a,
+          emissiveIntensity: 0.65,
+        });
+        cylinder(0.37, 0.37, 0.88, lantern, ceilingGroup, x, 7.7, z, 12);
+        cylinder(0.42, 0.42, 0.08, dark, ceilingGroup, x, 8.18, z, 12);
+        cylinder(0.42, 0.42, 0.08, dark, ceilingGroup, x, 7.24, z, 12);
+        cylinder(0.02, 0.02, 0.9, gold, ceilingGroup, x, 8.65, z, 8);
       }
-    }
-    for (const x of [-6.2, -2.1, 2.1, 6.2]) buildColumn(x, -4.55, t);
-    buildColumn(-6.15, 3.9, t);
-    box(13.7, 0.22, 0.65, dark, architecture, 0, 4.32, -4.7);
-    for (const x of [-3, 3]) {
-      cylinder(0.22, 0.22, 0.43, mat(0xc5aa6e), architecture, x, 3.25, -3.9);
-      cylinder(0.23, 0.23, 0.045, dark, architecture, x, 3.48, -3.9);
-      cylinder(0.23, 0.23, 0.045, dark, architecture, x, 3.02, -3.9);
-    }
   } else {
-    for (const x of [-4.2, 0, 4.2]) {
-      box(2.55, 2.7, 0.12, mat(0xb09b75), architecture, x, 1.76, -4.8);
-      box(2.3, 2.5, 0.05, mat(0xc0aa80), architecture, x, 1.77, -4.7);
-      box(2.85, 0.26, 0.35, stone, architecture, x, 3.23, -4.75);
-      for (let n = 0; n < 3; n++) {
-        const symbol = mesh(
-          new THREE.TorusGeometry(0.11, 0.017, 5, 16),
-          gold,
-          architecture,
-          x - 0.6 + n * 0.6,
-          2.9,
-          -4.6,
-        );
-        box(
-          0.03,
-          0.18,
-          0.03,
-          gold,
-          architecture,
-          x - 0.6 + n * 0.6,
-          2.73,
-          -4.6,
-        );
-      }
-    }
-    for (const x of [-6.1, -2.1, 2.1, 6.1]) buildColumn(x, -4.5, t);
-    buildColumn(-6.1, 3.8, t);
-    for (const x of [-5.8, 5.8]) {
-      box(0.45, 0.17, 0.45, stone, architecture, x, 0.2, 2.5);
-      mesh(
-        new THREE.CylinderGeometry(0.035, 0.17, 2.35, 4),
+    box(22, 0.35, 36, mat(0x55513b), ceilingGroup, 0, 9.8, -4);
+    for (const z of [-20, -12, -4, 4, 12])
+      box(22, 0.8, 0.7, stone, ceilingGroup, 0, 8.55, z);
+    for (const x of [-8, -4, 0, 4, 8])
+      box(0.08, 0.06, 36, gold, ceilingGroup, x, 9.59, -4);
+    for (const z of [-18, -10, -2, 6]) {
+      const medallion = mesh(
+        new THREE.CircleGeometry(1.15, 48),
         gold,
+        ceilingGroup,
+        0,
+        9.55,
+        z,
+      );
+      medallion.rotation.x = Math.PI / 2;
+    }
+  }
+  // Monumental staircase and a gilded winged relic at the end of the nave.
+  for (let n = 0; n < 6; n++) {
+    box(
+      7.4,
+      0.24,
+      5 - n * 0.48,
+      stone,
+      architecture,
+      0,
+      0.12 + n * 0.24,
+      -18.9 - n * 0.24,
+    );
+    box(
+      7.4,
+      0.035,
+      0.055,
+      gold,
+      architecture,
+      0,
+      0.24 + n * 0.24,
+      -16.4 - n * 0.48,
+    );
+  }
+  const plinth = new THREE.Group();
+  architecture.add(plinth);
+  plinth.position.set(0, 1.48, -19.6);
+  box(2.4, 0.22, 1.9, stone, plinth, 0, 0.11, 0);
+  box(1.65, 1, 1.4, stone, plinth, 0, 0.68, 0);
+  box(1.9, 0.15, 1.65, gold, plinth, 0, 1.25, 0);
+  const relic = mesh(
+    new THREE.IcosahedronGeometry(0.61, 1),
+    gold,
+    plinth,
+    0,
+    2.27,
+    0,
+  );
+  relic.scale.set(0.8, 1.2, 0.7);
+  for (const side of [-1, 1]) {
+    const wing = new THREE.Shape();
+    wing.moveTo(0, 0);
+    wing.quadraticCurveTo(side * 1.65, 1.6, side * 1.8, 2.1);
+    wing.lineTo(side * 1.3, 0.58);
+    wing.lineTo(side * 0.96, 0.95);
+    wing.lineTo(side * 0.62, 0.32);
+    wing.closePath();
+    mesh(
+      new THREE.ExtrudeGeometry(wing, {
+        depth: 0.09,
+        bevelEnabled: true,
+        bevelThickness: 0.035,
+        bevelSize: 0.035,
+        bevelSegments: 1,
+      }),
+      gold,
+      plinth,
+      side * 0.4,
+      1.9,
+      0,
+    );
+  }
+  guardian(-4.6, -17.4, t);
+  guardian(4.6, -17.4, t);
+  for (const z of [-13, -3, 7]) chandelier(z, t);
+  // Bronze braziers provide warm pools of light beneath the cool vaulted stone.
+  const flameMat = mat(0xffc46d, { emissive: 0xff942d, emissiveIntensity: 3 });
+  for (const x of [-5, 5])
+    for (const z of [-14, -4, 6]) {
+      cylinder(0.36, 0.49, 0.2, stone, architecture, x, 0.15, z);
+      cylinder(0.08, 0.16, 1.45, gold, architecture, x, 0.96, z);
+      cylinder(0.38, 0.1, 0.28, gold, architecture, x, 1.8, z);
+      const flame = mesh(
+        new THREE.SphereGeometry(0.17, 10, 8),
+        flameMat,
         architecture,
         x,
-        1.45,
-        2.5,
+        2.04,
+        z,
       );
+      flame.scale.set(0.65, 1.8, 0.65);
     }
+  // Deliberately subtle volumetric rays; geometry remains the focus.
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: 0xc3d8c3,
+    transparent: true,
+    opacity: 0.035,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+  });
+  for (const z of [-14, -5, 4]) {
+    const beam = mesh(
+      new THREE.ConeGeometry(2.2, 11, 24, 1, true),
+      beamMat,
+      ceilingGroup,
+      -3,
+      5,
+      z,
+    );
+    beam.rotation.z = -0.45;
+    beam.castShadow = false;
+    beam.receiveShadow = false;
   }
-  // A floating room rests over a softly shadowed ground plane.
-  box(200, 0.05, 200, mat(0xe9e9e3), architecture, 0, -0.36, 0);
-  if (r.plants) {
-    plant(-5.7, -3.45);
-    plant(5.7, -3.5);
-    plant(-5.75, 2.6);
-  }
-  const bench = mat(r.theme === "chinese" ? 0x746852 : 0xc4c3ad);
-  box(2.3, 0.15, 0.65, bench, architecture, 0, 0.52, 3.5);
-  for (const x of [-0.9, 0.9])
-    box(0.16, 0.43, 0.5, dark, architecture, x, 0.25, 3.5);
+  if (r.plants)
+    for (const x of [-9, 9])
+      for (const z of [-15, -5, 5]) {
+        const before = architecture.children.length;
+        plant(x, z);
+        architecture.children[before].scale.setScalar(1.55);
+      }
   for (const item of r.items) buildDisplay(item, t);
+  ceilingGroup.visible = !topView;
   updateLight();
   updateHighlight();
   $("#loading").classList.add("done");
 }
+
 function photoTexture(src) {
   if (textureCache.has(src)) return textureCache.get(src);
   const tex = new THREE.TextureLoader().load(src);
@@ -1108,7 +1463,8 @@ function photoTexture(src) {
 function buildDisplay(item, t) {
   const g = new THREE.Group();
   g.userData.itemId = item.id;
-  g.position.set(item.x, 0, item.z);
+  g.position.copy(exhibitionPosition(item));
+  g.scale.setScalar(1.35);
   g.rotation.y = THREE.MathUtils.degToRad(item.rot);
   architecture.add(g);
   itemGroups.set(item.id, g);
@@ -1304,9 +1660,10 @@ function buildArtifact(kind, g, base) {
 }
 function updateLight() {
   const f = room().light / 100;
-  sun.intensity = 0.7 + f * 3.7;
-  ambient.intensity = 0.8 + f * 1.2;
-  renderer.toneMappingExposure = 0.85 + f * 0.4;
+  sun.intensity = 0.8 + f * 2.1;
+  ambient.intensity = 0.48 + f * 0.6;
+  fill.intensity = 0.4 + f * 0.65;
+  renderer.toneMappingExposure = 0.8 + f * 0.65;
 }
 function updateHighlight() {
   if (selectionRing) {
@@ -1318,59 +1675,93 @@ function updateHighlight() {
   if (!selectedId || preview) return;
   const item = room().items.find((x) => x.id === selectedId);
   if (!item) return;
+  const p = exhibitionPosition(item);
   selectionRing = mesh(
-    new THREE.RingGeometry(0.78, 0.81, 64),
-    new THREE.MeshBasicMaterial({ color: 0x965b47, side: THREE.DoubleSide }),
+    new THREE.RingGeometry(1.1, 1.15, 64),
+    new THREE.MeshBasicMaterial({ color: 0xc7a36d, side: THREE.DoubleSide }),
     architecture,
-    item.x,
+    p.x,
     0.103,
-    item.z,
+    p.z,
   );
   selectionRing.rotation.x = -Math.PI / 2;
 }
 function updateCamera() {
-  const elevation = topView ? 1.52 : cameraElevation;
-  camera.position.set(
-    Math.sin(cameraAngle) * 22 * Math.cos(elevation),
-    22 * Math.sin(elevation),
-    Math.cos(cameraAngle) * 22 * Math.cos(elevation),
-  );
-  camera.lookAt(0, 0.8, -0.2);
-  camera.zoom = zoom;
+  camera = topView ? planCamera : visitorCamera;
+  if (topView) {
+    planCamera.position.set(0, 35, -3.5);
+    planCamera.lookAt(0, 0, -4);
+    planCamera.zoom = zoom;
+  } else {
+    visitorCamera.position.copy(walkPosition);
+    visitorCamera.lookAt(
+      walkPosition.x + Math.sin(lookYaw) * 10,
+      walkPosition.y + Math.sin(lookPitch) * 10,
+      walkPosition.z - Math.cos(lookYaw) * 10,
+    );
+    visitorCamera.fov = THREE.MathUtils.clamp(62 / zoom, 36, 82);
+  }
   camera.updateProjectionMatrix();
+  if (ceilingGroup) ceilingGroup.visible = !topView;
   $("#zoom-label").textContent = Math.round(zoom * 100) + "%";
+  $("#top-view").classList.toggle("active", topView);
+  $("#walk-controls").hidden = topView;
+  $("#walk-label").textContent = topView ? "布展俯视图" : "沉浸漫游";
 }
 function resizeScene() {
   const rect = $("#scene").getBoundingClientRect();
   if (!rect.width || !rect.height) return;
   renderer.setSize(rect.width, rect.height);
-  const aspect = rect.width / rect.height,
-    half = Math.max(8.2, 10.7 / aspect);
-  camera.left = -half * aspect;
-  camera.right = half * aspect;
-  camera.top = half;
-  camera.bottom = -half;
+  const aspect = rect.width / rect.height;
+  visitorCamera.aspect = aspect;
+  const half = Math.max(20, 13 / aspect);
+  planCamera.left = -half * aspect;
+  planCamera.right = half * aspect;
+  planCamera.top = half;
+  planCamera.bottom = -half;
   updateCamera();
 }
 new ResizeObserver(resizeScene).observe($("#viewport"));
 function changeZoom(delta) {
-  zoom = Math.max(0.65, Math.min(1.9, zoom + delta));
+  zoom = Math.max(0.65, Math.min(1.6, zoom + delta));
   updateCamera();
 }
 $("#zoom-in").onclick = () => changeZoom(0.1);
 $("#zoom-out").onclick = () => changeZoom(-0.1);
-$("#reset-camera").onclick = () => {
-  cameraAngle = 0.7;
-  cameraElevation = 0.64;
+function resetEntrance() {
+  lookYaw = 0;
+  lookPitch = 0.085;
+  walkPosition.set(0, 3.2, 13);
   zoom = 1;
   topView = false;
-  $("#top-view").classList.remove("active");
   updateCamera();
-};
+  $("#enter-hall").hidden = false;
+  $("#hall-title").classList.remove("exploring");
+  $("#scene-instructions span").textContent =
+    "拖动环顾 · WASD / 方向键行走 · 点击展品";
+}
+$("#reset-camera").onclick = resetEntrance;
 $("#top-view").onclick = () => {
   topView = !topView;
-  $("#top-view").classList.toggle("active", topView);
+  zoom = 1;
   updateCamera();
+  $("#enter-hall").hidden = topView;
+  $("#scene-instructions span").textContent = topView
+    ? "俯视布展 · 开启拖动布置可移动展位"
+    : "拖动环顾 · WASD / 方向键行走 · 点击展品";
+};
+let entranceTransition = null;
+$("#enter-hall").onclick = () => {
+  topView = false;
+  entranceTransition = {
+    from: walkPosition.clone(),
+    to: new THREE.Vector3(0, 2.3, 4.8),
+    start: performance.now(),
+  };
+  $("#enter-hall").hidden = true;
+  $("#hall-title").classList.add("exploring");
+  renderer.domElement.focus();
+  toast("欢迎步入你的殿堂 · 使用 WASD 或方向键自由探索");
 };
 const raycaster = new THREE.Raycaster(),
   pointer = new THREE.Vector2(),
@@ -1395,11 +1786,18 @@ function pick(e) {
   }
   return null;
 }
+renderer.domElement.tabIndex = 0;
+renderer.domElement.setAttribute(
+  "aria-label",
+  "3D 展馆：拖动环顾，使用 WASD 或方向键行走，切换俯视图布展",
+);
 renderer.domElement.addEventListener("pointerdown", (e) => {
+  entranceTransition = null;
   const id = pick(e);
   cast(e);
-  raycaster.ray.intersectPlane(groundPlane, intersection);
-  const item = room().items.find((i) => i.id === id);
+  const valid = raycaster.ray.intersectPlane(groundPlane, intersection);
+  const item = room().items.find((i) => i.id === id),
+    p = item ? exhibitionPosition(item) : null;
   drag = {
     x: e.clientX,
     y: e.clientY,
@@ -1407,40 +1805,46 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
     lastY: e.clientY,
     id,
     moved: false,
-    offset: item
-      ? { x: item.x - intersection.x, z: item.z - intersection.z }
-      : null,
+    offset:
+      p && valid ? { x: p.x - intersection.x, z: p.z - intersection.z } : null,
   };
   renderer.domElement.setPointerCapture(e.pointerId);
+  renderer.domElement.focus({ preventScroll: true });
 });
 renderer.domElement.addEventListener("pointermove", (e) => {
   if (!drag) return;
   if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) drag.moved = true;
-  if (moveMode && drag.id && !preview) {
+  if (moveMode && drag.id && drag.offset && !preview) {
     cast(e);
     if (raycaster.ray.intersectPlane(groundPlane, intersection)) {
       const item = room().items.find((i) => i.id === drag.id);
       item.x =
         Math.round(
-          Math.max(-5.3, Math.min(5.3, intersection.x + drag.offset.x)) * 10,
+          Math.max(
+            -5.3,
+            Math.min(5.3, (intersection.x + drag.offset.x) / 1.6),
+          ) * 10,
         ) / 10;
       item.z =
         Math.round(
-          Math.max(-3.7, Math.min(3.7, intersection.z + drag.offset.z)) * 10,
+          Math.max(
+            -3.7,
+            Math.min(3.7, (intersection.z + drag.offset.z + 6) / 2.5),
+          ) * 10,
         ) / 10;
-      itemGroups.get(item.id).position.set(item.x, 0, item.z);
+      itemGroups.get(item.id).position.copy(exhibitionPosition(item));
       selectedId = item.id;
       updateHighlight();
       updateSelectionUI();
       markDirty();
     }
-  } else {
-    cameraAngle -= (e.clientX - drag.lastX) * 0.006;
-    cameraElevation = Math.max(
-      0.3,
-      Math.min(1.25, cameraElevation + (e.clientY - drag.lastY) * 0.004),
+  } else if (!topView) {
+    lookYaw -= (e.clientX - drag.lastX) * 0.0035;
+    lookPitch = THREE.MathUtils.clamp(
+      lookPitch + (e.clientY - drag.lastY) * 0.003,
+      -0.55,
+      0.8,
     );
-    topView = false;
     updateCamera();
   }
   drag.lastX = e.clientX;
@@ -1473,6 +1877,80 @@ renderer.domElement.addEventListener(
   },
   { passive: false },
 );
+function moveVisitor(direction, delta = 0.65) {
+  if (topView) return;
+  entranceTransition = null;
+  const forward = new THREE.Vector3(Math.sin(lookYaw), 0, -Math.cos(lookYaw)),
+    right = new THREE.Vector3(Math.cos(lookYaw), 0, Math.sin(lookYaw));
+  const vector =
+    direction === "forward"
+      ? forward
+      : direction === "back"
+        ? forward.negate()
+        : direction === "right"
+          ? right
+          : right.negate();
+  const candidate = walkPosition.clone().addScaledVector(vector, delta);
+  candidate.x = THREE.MathUtils.clamp(candidate.x, -9.7, 9.7);
+  candidate.z = THREE.MathUtils.clamp(candidate.z, -15, 13);
+  const blocked =
+    room().items.some((i) => {
+      const p = exhibitionPosition(i);
+      return Math.hypot(candidate.x - p.x, candidate.z - p.z) < 0.95;
+    }) ||
+    [-18, -10, -2, 6, 13].some((z) =>
+      [-6.8, 6.8].some(
+        (x) => Math.hypot(candidate.x - x, candidate.z - z) < 0.7,
+      ),
+    );
+  if (!blocked) walkPosition.copy(candidate);
+  walkPosition.y = 2.3;
+  $("#enter-hall").hidden = true;
+  $("#hall-title").classList.add("exploring");
+  updateCamera();
+}
+const movementKeys = new Map([
+  ["w", "forward"],
+  ["arrowup", "forward"],
+  ["s", "back"],
+  ["arrowdown", "back"],
+  ["a", "left"],
+  ["arrowleft", "left"],
+  ["d", "right"],
+  ["arrowright", "right"],
+]);
+renderer.domElement.addEventListener("keydown", (e) => {
+  if (movementKeys.has(e.key.toLowerCase()) && !e.ctrlKey && !e.metaKey) {
+    e.preventDefault();
+    moveVisitor(movementKeys.get(e.key.toLowerCase()));
+  }
+});
+let walkInterval;
+$$("[data-walk]").forEach((button) => {
+  const stop = () => {
+    clearInterval(walkInterval);
+    walkInterval = null;
+  };
+  button.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    button.setPointerCapture(e.pointerId);
+    moveVisitor(button.dataset.walk, 0.4);
+    stop();
+    walkInterval = setInterval(() => moveVisitor(button.dataset.walk, 0.2), 90);
+  });
+  button.addEventListener("pointerup", stop);
+  button.addEventListener("pointercancel", stop);
+  button.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      moveVisitor(button.dataset.walk);
+    }
+  });
+});
+window.addEventListener("blur", () => {
+  clearInterval(walkInterval);
+  walkInterval = null;
+});
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (preview) setPreview(false);
@@ -1495,4 +1973,25 @@ await dbReady;
 updateRoomUI();
 buildRoom();
 resizeScene();
-renderer.setAnimationLoop(() => renderer.render(scene, camera));
+let lastFrame = 0;
+renderer.setAnimationLoop((time) => {
+  if (entranceTransition) {
+    const a = THREE.MathUtils.clamp(
+        (performance.now() - entranceTransition.start) / 1900,
+        0,
+        1,
+      ),
+      eased = a * a * (3 - 2 * a);
+    walkPosition.lerpVectors(
+      entranceTransition.from,
+      entranceTransition.to,
+      eased,
+    );
+    updateCamera();
+    if (a === 1) entranceTransition = null;
+  }
+  if (time - lastFrame > 32) {
+    renderer.render(scene, camera);
+    lastFrame = time;
+  }
+});
