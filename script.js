@@ -1,302 +1,1498 @@
-const ZODIAC_MAP = {
-  aries: { name: "白羊座", trait: "行动力强，遇事直接，喜欢快速推进", career: "适合开创型、节奏快的领域" },
-  taurus: { name: "金牛座", trait: "稳定务实，重视安全感和长期价值", career: "在财富管理、产品打磨上有耐力优势" },
-  gemini: { name: "双子座", trait: "思维灵活，信息处理快，表达能力佳", career: "适合传播、策划、跨界沟通类岗位" },
-  cancer: { name: "巨蟹座", trait: "情感细腻，责任意识强，重视关系经营", career: "在服务、教育、管理支持方向表现稳健" },
-  leo: { name: "狮子座", trait: "自我驱动强，具有号召力和表现欲", career: "适合领导、品牌、公关等对外影响角色" },
-  virgo: { name: "处女座", trait: "注重细节与逻辑，善于优化流程", career: "适合分析、质量、系统化工作场景" },
-  libra: { name: "天秤座", trait: "协调力好，重公平与平衡，审美感突出", career: "在人际协同、设计、商务谈判中有优势" },
-  scorpio: { name: "天蝎座", trait: "洞察力深，意志集中，擅长长期布局", career: "适合研究、战略、金融和深度项目" },
-  sagittarius: { name: "射手座", trait: "视野开阔，追求成长，学习迁移能力强", career: "适合探索型、国际化或变化快的行业" },
-  capricorn: { name: "摩羯座", trait: "目标导向，执行稳，擅长长期规划", career: "在管理、工程、组织建设方面易出成绩" },
-  aquarius: { name: "水瓶座", trait: "独立创新，重理念，擅长非传统思考", career: "适合创新、科技、内容与新模式探索" },
-  pisces: { name: "双鱼座", trait: "共情能力强，想象力丰富，感受敏锐", career: "适合创作、疗愈、用户洞察类方向" }
+import * as THREE from "./vendor/three.module.js";
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const iconPaths = {
+  museum: "M3 9h18L12 3 3 9Z M5 11v7m5-7v7m4-7v7m5-7v7M3 21h18M2 18h20",
+  diamond: "m12 3 8 5-8 13L4 8l8-5Z M4 8h16M8 8l4 13 4-13M8 8l4-5 4 5",
+  compass: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z m4-16-3 7-7 3 3-7 7-3Z",
+  eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
+  check: "m5 12 4 4L19 6",
+  plus: "M12 5v14M5 12h14",
+  minus: "M5 12h14",
+  edit: "m15 4 5 5M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15v5Z",
+  help: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z M9 9a3 3 0 1 1 5 2c-2 1-2 2-2 3m0 3h.01",
+  mouse:
+    "M12 3v6M8 3h8a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z",
+  reset: "M3 4v6h6M3 10a9 9 0 1 1 2 8",
+  layout: "M3 3h18v18H3V3Zm0 6h18M9 9v12",
+  sparkles:
+    "m12 3 2.8 6.2L21 12l-6.2 2.8L12 21l-2.8-6.2L3 12l6.2-2.8L12 3ZM20 2v4m-2-2h4",
+  sun: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5",
+  plant: "M12 21v-9M12 14C3 15 3 7 3 7s9-1 9 7Zm0-4c0-7 9-7 9-7s0 9-9 9M9 21h6",
+  info: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM12 11v6m0-10h.01",
+  upload: "M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6",
+  move: "M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3m14-6 3 3-3 3",
+  trash: "M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7",
+  arrow: "M4 12h16m-6-6 6 6-6 6",
+  search: "M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm6-2 6 6",
+  close: "M6 6l12 12M6 18 18 6",
+  image: "M3 3h18v18H3V3Zm0 13 6-6 4 4 3-3 5 5M16 8h.01",
+  pin: "M12 22s8-8 8-13a8 8 0 1 0-16 0c0 5 8 13 8 13Zm0-10a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
+  play: "m9 5 11 7-11 7V5Z",
+  lock: "M5 10h14v11H5V10Zm3 0V7a4 4 0 0 1 8 0v3",
+  folder: "M3 6h7l2 3h9v12H3V6Z",
 };
-
-const DAY_PILLAR_MAP = {
-  "甲子": "起点意识强，逢变局往往能先觉先行。",
-  "乙丑": "做事沉稳，重积累，越到后期越见实力。",
-  "丙寅": "个人气场外放，适合主动争取机会。",
-  "丁卯": "思路细腻，擅长在关系与资源中达成平衡。",
-  "戊辰": "抗压性强，具备整合复杂事务的能力。",
-  "己巳": "反应敏捷，行动与判断往往同步推进。",
-  "庚午": "决断力突出，擅长在竞争环境中突围。",
-  "辛未": "原则性高，重细节，利于精密型工作。",
-  "壬申": "学习与迁移能力强，适应变化速度快。",
-  "癸酉": "审美和判断兼具，擅长优化和修正。",
-  "甲戌": "有担当意识，做事讲结构和稳定性。",
-  "乙亥": "思维柔韧，善于曲线达成目标。"
-};
-
-const STEMS = "甲乙丙丁戊己庚辛壬癸";
-const BRANCHES = "子丑寅卯辰巳午未申酉戌亥";
-const MBTI_TYPES = [
-  "INTJ", "INTP", "ENTJ", "ENTP",
-  "INFJ", "INFP", "ENFJ", "ENFP",
-  "ISTJ", "ISFJ", "ESTJ", "ESFJ",
-  "ISTP", "ISFP", "ESTP", "ESFP"
+const icon = (name) =>
+  `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${iconPaths[name] || iconPaths.sparkles}"/></svg>`;
+function fillIcons(root = document) {
+  root
+    .querySelectorAll("[data-icon]")
+    .forEach((e) => (e.innerHTML = icon(e.dataset.icon)));
+}
+fillIcons();
+const escapeHTML = (s) =>
+  String(s).replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+const svgURL = (s) =>
+  "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s);
+function landscape(type) {
+  const start =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="440" viewBox="0 0 640 440"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#b5c3bd"/><stop offset="1" stop-color="#e8e3c9"/></linearGradient><linearGradient id="water" x2="0" y2="1"><stop stop-color="#799590"/><stop offset="1" stop-color="#c8c9ae"/></linearGradient><filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".65" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".11"/></feComponentTransfer><feBlend in="SourceGraphic" mode="multiply"/></filter></defs><g filter="url(#grain)"><path fill="url(#sky)" d="M0 0h640v440H0z"/>';
+  let art = "";
+  if (type === "mountain")
+    art =
+      '<path fill="#a0aca7" d="m0 285 92-130 59 55 119-166 78 107 50-50 160 184 82-43v198H0Z"/><path fill="#667d78" d="m0 310 178-156 72 56 97-123 193 230 100-70v193H0Z"/><path fill="#e6e8d7" d="m178 154-55 49 45-18 11 28 28-19 43 16Zm169-67-47 80 49-16 26 28-7-48 51 42Z"/><path fill="#415c56" d="m0 393 102-90 64 32 83-39 109 87 70-32 86 33 126-59v115H0Z"/><path fill="#adb2a0" d="m362 440-106-83 34 6 114 77Z"/>';
+  if (type === "coast")
+    art =
+      '<circle cx="457" cy="117" r="34" fill="#e9d7a5"/><path fill="#6d9290" d="M0 216h640v224H0z"/><path fill="#8aa4a0" d="m0 251 640-14v64L0 330Z"/><path fill="#e5d9b6" d="M0 364q221-107 392-73t248-20v169H0Z"/><path fill="none" stroke="#f5ebcf" stroke-width="5" d="M0 350q215-83 374-70t266-28"/><path fill="#506b60" d="M0 155q80-33 101 25l28 90-129 52Z"/><path fill="#8a8667" d="m0 212 54-11 40 36 8 52-102 39Z"/>';
+  if (type === "lake")
+    art =
+      '<path fill="#96a391" d="m0 234 96-88 85 93 113-129 171 127 98-79 77 64v218H0Z"/><path fill="#587363" d="m0 273 75-35 104 57 107-71 80 66 89-27 96-41 89 39v179H0Z"/><path fill="url(#water)" d="M0 299h640v141H0z"/><path stroke="#bdc9b3" stroke-width="2" fill="none" d="M67 330h278m28 26h178m-420 35h243m33 26h180"/><path fill="#354f3e" d="m0 440 66-114 70 114ZM32 367l31-54 33 54ZM522 440l59-131 59 131Zm29-77 30-78 29 78Z"/>';
+  if (type === "forest")
+    art =
+      '<path fill="#b5b9a0" d="M0 180h640v260H0z"/><path fill="#697b5d" d="m0 395 31-120 31 120 26-178 50 178 40-148 40 148 25-202 60 202 35-124 38 124 22-175 48 175 27-127 32 127 40-177 43 177v45H0Z"/><path fill="#395542" d="m0 440 52-283 52 283 38-154 39 154 46-292 64 292 54-201 47 201 49-263 57 263 42-221 50 221Z"/><path fill="#b0b092" d="m234 440 44-164 20 2-16 162Z"/><path stroke="#2d4638" stroke-width="8" d="M57 0 32 440M151 0l13 440M455 0l-16 440M603 0l-45 440"/>';
+  return svgURL(start + art + "</g></svg>");
+}
+const artImages = Object.fromEntries(
+  ["mountain", "coast", "lake", "forest"].map((x) => [x, landscape(x)]),
+);
+function artifactSVG(kind) {
+  let art;
+  if (kind === "vase")
+    art =
+      '<ellipse cx="160" cy="215" rx="57" ry="9" fill="#76745a" opacity=".18"/><path d="M139 45h42v22q-5 10 1 26c45 21 46 75 14 103q-8 8-12 14h-47q-5-6-12-14c-34-32-28-86 15-102 7-15 2-20-1-27Z" fill="url(#gold)"/><path d="M133 95C88 69 100 160 125 166m64-72c46-25 34 66 10 71" fill="none" stroke="#9c8050" stroke-width="10"/><path d="M140 51h40m-41 17h41m-50 81h63m-57 10h54m-52 50h48" stroke="#725d3c" stroke-width="3" fill="none"/><path d="M147 76q-32 80-6 116" stroke="#f3e2b3" stroke-width="4" fill="none" opacity=".5"/>';
+  else if (kind === "pagoda")
+    art =
+      '<ellipse cx="160" cy="218" rx="67" ry="9" fill="#596147" opacity=".18"/><path fill="#8c7957" d="M124 197h72v14h-72Zm10-143h52v148h-52Z"/><path stroke="#e0c997" stroke-width="5" d="M143 70v133m34-133v133"/><g fill="#53614c" stroke="#3e4d3c" stroke-width="2"><path d="M160 34q-17 29-46 34h92q-32-7-46-34Z"/><path d="M160 79q-27 34-58 40h116q-36-9-58-40Z"/><path d="M160 126q-31 36-73 41h146q-43-5-73-41Z"/></g><path stroke="#cfb886" stroke-width="3" d="M160 17v18M116 70h87m-98 50h110m-124 48h138"/><path fill="#3b4936" d="M152 181h16v21h-16Z"/>';
+  else if (kind === "pyramid")
+    art =
+      '<ellipse cx="160" cy="213" rx="103" ry="13" fill="#947c49" opacity=".2"/><path fill="#bea36a" d="m166 37 97 166-108 18-94-30Z"/><path fill="#e0c38a" d="m166 37-11 184-94-30Z"/><path fill="#9c824e" d="m166 37 97 166-108 18Z"/><path fill="none" stroke="#b39962" stroke-width="2" d="m152 65-36 31m-15 25 43 9m-53 7 51 12m-68 7 65 17m-76 1 73 21"/><path fill="none" stroke="#78633b" stroke-width="1.5" d="m174 67 18-3m-19 25 30-4m-31 29 48-8m-50 34 65-10m-66 37 82-13m-84 36 97-15"/>';
+  else
+    art =
+      '<ellipse cx="160" cy="211" rx="65" ry="11" fill="#74755c" opacity=".2"/><path fill="#aaa68c" d="M114 211h91l-12-58-17-7v-25h-31v25l-19 9Z"/><path fill="#d4ceae" d="m140 57 32-13 28 22-3 38-20 29-25-7-19-30Z"/><path fill="#b1aa8b" d="m173 49 22 16-5 40-12 21-6-20 11-14-12-4Z"/><path fill="#77765e" d="m133 76 4-23 32-18 34 19-7 15-35-9Z"/><path fill="#ddd7bb" d="m133 154-19 47h45l-10-56Z"/><path stroke="#938d71" d="m150 87 9-2m14 0 9 2m-22 29h16" fill="none" stroke-width="2"/>';
+  return `<svg class="artifact-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240"><defs><linearGradient id="gold"><stop stop-color="#b0925d"/><stop offset=".35" stop-color="#e4c88e"/><stop offset=".68" stop-color="#b09058"/><stop offset="1" stop-color="#927443"/></linearGradient></defs>${art}</svg>`;
+}
+const seedCollection = [
+  {
+    id: "mountain",
+    type: "photo",
+    name: "群山之间",
+    location: "瑞士 · 阿尔卑斯",
+    date: "2025.06.18",
+    src: artImages.mountain,
+    sample: true,
+  },
+  {
+    id: "vase",
+    type: "artifact",
+    name: "古典双耳瓶",
+    location: "意大利 · 罗马",
+    date: "2025.05.12",
+    kind: "vase",
+    sample: true,
+  },
+  {
+    id: "coast",
+    type: "photo",
+    name: "海风来信",
+    location: "意大利 · 阿马尔菲",
+    date: "2025.05.16",
+    src: artImages.coast,
+    sample: true,
+  },
+  {
+    id: "pagoda",
+    type: "artifact",
+    name: "东方琉璃塔",
+    location: "中国 · 杭州",
+    date: "2025.04.02",
+    kind: "pagoda",
+    sample: true,
+  },
+  {
+    id: "lake",
+    type: "photo",
+    name: "山间的第一道光",
+    location: "中国 · 喀纳斯",
+    date: "2025.09.20",
+    src: artImages.lake,
+    sample: true,
+  },
+  {
+    id: "pyramid",
+    type: "artifact",
+    name: "金字塔的回响",
+    location: "埃及 · 吉萨",
+    date: "2025.03.08",
+    kind: "pyramid",
+    sample: true,
+  },
+  {
+    id: "forest",
+    type: "photo",
+    name: "走进一片寂静",
+    location: "中国 · 大兴安岭",
+    date: "2025.09.23",
+    src: artImages.forest,
+    sample: true,
+  },
+  {
+    id: "bust",
+    type: "artifact",
+    name: "时光的守望者",
+    location: "希腊 · 雅典",
+    date: "2025.05.08",
+    kind: "bust",
+    sample: true,
+  },
 ];
-
-function generateDayPillars() {
-  const pillars = [];
-  for (let i = 0; i < 60; i += 1) {
-    pillars.push(`${STEMS[i % 10]}${BRANCHES[i % 12]}`);
+const defaultState = {
+  name: "林间的私人博物馆",
+  activeRoom: "main",
+  rooms: [
+    {
+      id: "main",
+      name: "记忆主厅",
+      theme: "european",
+      color: "ivory",
+      light: 75,
+      plants: true,
+      items: [
+        { id: "a", collectionId: "mountain", x: -3.8, z: -3.4, rot: 0 },
+        { id: "b", collectionId: "lake", x: 3.6, z: -3.4, rot: 0 },
+        { id: "c", collectionId: "vase", x: 0, z: -0.5, rot: 0 },
+        { id: "d", collectionId: "pagoda", x: -3.4, z: 0.9, rot: 0 },
+        { id: "e", collectionId: "pyramid", x: 3.5, z: 0.9, rot: 0 },
+        { id: "f", collectionId: "coast", x: -4.8, z: -0.8, rot: 55 },
+      ],
+    },
+    {
+      id: "travel",
+      name: "旅行印记",
+      theme: "chinese",
+      color: "ivory",
+      light: 75,
+      plants: true,
+      items: [
+        { id: "g", collectionId: "forest", x: -2.5, z: -2.4, rot: 0 },
+        { id: "h", collectionId: "pagoda", x: 1.8, z: 0, rot: 0 },
+      ],
+    },
+    {
+      id: "treasure",
+      name: "珍奇收藏",
+      theme: "egyptian",
+      color: "sand",
+      light: 75,
+      plants: false,
+      items: [
+        { id: "i", collectionId: "pyramid", x: -2, z: -1, rot: 0 },
+        { id: "j", collectionId: "bust", x: 2, z: 0.4, rot: 0 },
+      ],
+    },
+  ],
+};
+let state;
+try {
+  state = JSON.parse(localStorage.getItem("muse-space-v1"));
+  if (!state?.rooms?.length) state = null;
+} catch {}
+state ||= structuredClone(defaultState);
+let collection = [...seedCollection],
+  selectedId = null,
+  filter = "all",
+  moveMode = false,
+  dirty = false,
+  preview = false;
+const themes = {
+  european: {
+    name: "古典艺廊",
+    label: "欧式",
+    wall: 0xd9d7c9,
+    floor: 0xddd9cb,
+    column: 0xe8e3d4,
+    metal: 0x96835e,
+    wood: 0x6b705b,
+  },
+  chinese: {
+    name: "东方雅集",
+    label: "中式",
+    wall: 0xc1c5b0,
+    floor: 0xbfc1aa,
+    column: 0x65715b,
+    metal: 0x9e8a58,
+    wood: 0x605544,
+  },
+  egyptian: {
+    name: "沙漠秘境",
+    label: "埃及式",
+    wall: 0xd7c39f,
+    floor: 0xd1ba8d,
+    column: 0xdfcba1,
+    metal: 0x9e7c48,
+    wood: 0x8f7954,
+  },
+};
+const colors = {
+  ivory: { name: "暖石白", value: 0xd9d7c9 },
+  sand: { name: "砂岩棕", value: 0xc6b08b },
+  rose: { name: "暮玫瑰", value: 0xc6ada3 },
+  sage: { name: "雾松绿", value: 0xa7b29e },
+  slate: { name: "岩层灰", value: 0x87938e },
+};
+const room = () =>
+  state.rooms.find((r) => r.id === state.activeRoom) || state.rooms[0];
+let toastTimer;
+function toast(msg) {
+  $("#toast span").textContent = msg;
+  $("#toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("#toast").classList.remove("show"), 3000);
+}
+function markDirty() {
+  dirty = true;
+  $("#save-status").textContent = "有未保存的修改";
+}
+function modal(html) {
+  $("#modal-content").innerHTML = html;
+  fillIcons($("#modal-content"));
+  $("#modal").showModal();
+}
+$("#modal-close").onclick = () => $("#modal").close();
+$("#modal").addEventListener("click", (e) => {
+  if (e.target === $("#modal")) $("#modal").close();
+});
+let db;
+const dbReady = new Promise((resolve) => {
+  const request = indexedDB.open("muse-archive", 1);
+  request.onupgradeneeded = () =>
+    request.result.createObjectStore("media", { keyPath: "id" });
+  request.onsuccess = () => {
+    db = request.result;
+    const r = db.transaction("media").objectStore("media").getAll();
+    r.onsuccess = () => {
+      r.result.forEach((m) =>
+        collection.push({ ...m, src: URL.createObjectURL(m.blob) }),
+      );
+      resolve();
+    };
+    r.onerror = () => resolve();
+  };
+  request.onerror = () => resolve();
+});
+function persistMedia(data) {
+  return new Promise((resolve, reject) => {
+    if (!db) {
+      reject(Error("浏览器不支持本地媒体存储"));
+      return;
+    }
+    const t = db.transaction("media", "readwrite");
+    t.objectStore("media").put(data);
+    t.oncomplete = resolve;
+    t.onerror = () => reject(t.error);
+  });
+}
+function save() {
+  try {
+    localStorage.setItem("muse-space-v1", JSON.stringify(state));
+    dirty = false;
+    $("#save-status").textContent = "已保存至本机";
+    toast("展馆已保存 · 下次回来，记忆还在这里");
+  } catch {
+    toast("本地存储不可用，请检查浏览器设置");
   }
-  return pillars;
 }
-
-const DAY_PILLARS = generateDayPillars();
-
-function normalizeMbti(raw) {
-  return raw.trim().toUpperCase();
+$("#save-button").onclick = save;
+function renderRooms() {
+  $("#room-tabs").innerHTML = state.rooms
+    .map(
+      (r) =>
+        `<button class="room-tab ${r.id === room().id ? "active" : ""}" data-room="${escapeHTML(r.id)}"><i>${icon(r.id === "main" ? "museum" : "folder")}</i>${escapeHTML(r.name)}</button>`,
+    )
+    .join("");
+  $$("[data-room]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        state.activeRoom = b.dataset.room;
+        selectedId = null;
+        markDirty();
+        updateRoomUI();
+        buildRoom();
+      }),
+  );
 }
-
-function isValidMbti(mbti) {
-  return MBTI_TYPES.includes(mbti);
+function updateRoomUI() {
+  renderRooms();
+  const r = room(),
+    t = themes[r.theme];
+  $("#room-caption").textContent = r.name;
+  $("#theme-caption").textContent = `${t.label} · ${t.name}`;
+  $("#view-theme-name").textContent = t.name;
+  $(".museum-name>div>span").textContent = state.name;
+  $("#display-count").textContent = state.rooms.reduce(
+    (a, r) => a + r.items.filter((i) => i.collectionId).length,
+    0,
+  );
+  $$("[data-theme]").forEach((b) =>
+    b.classList.toggle("selected", b.dataset.theme === r.theme),
+  );
+  $$("[data-color]").forEach((b) =>
+    b.classList.toggle("selected", b.dataset.color === r.color),
+  );
+  $("#palette-name").textContent = colors[r.color].name;
+  $("#light-slider").value = r.light;
+  setLightLabel(r.light);
+  $("#plant-toggle").classList.toggle("on", r.plants);
+  $("#plant-toggle").setAttribute("aria-pressed", String(r.plants));
+  renderCollection();
+  updateSelectionUI();
 }
-
-function isValidDayPillar(dayPillar) {
-  return DAY_PILLARS.includes(dayPillar);
+function card(c) {
+  const displayed = room().items.some((x) => x.collectionId === c.id);
+  return `<article class="collection-card" tabindex="0" data-card="${escapeHTML(c.id)}"><div class="card-image ${c.type === "artifact" ? "artifact" : ""}">${c.type === "artifact" ? artifactSVG(c.kind) : c.type === "video" ? `<video src="${escapeHTML(c.src)}" muted preload="metadata"></video>` : `<img src="${escapeHTML(c.src)}" alt="${escapeHTML(c.name)}">`}<span class="card-tag"><i>${icon(c.type === "artifact" ? "diamond" : c.type === "video" ? "play" : "image")}</i>${c.type === "artifact" ? "数字藏品" : c.type === "video" ? "视频" : "影像"}${c.sample ? " · 示例" : ""}</span>${displayed ? '<span class="card-in-room">已布展</span>' : ""}</div><div class="card-info"><h3>${escapeHTML(c.name)}</h3><small><i>${icon("pin")}</i>${escapeHTML(c.location)}</small></div><button class="card-place" data-place="${escapeHTML(c.id)}">＋ 布展</button></article>`;
 }
-
-function mbtiTraits(mbti) {
-  const [ei, sn, tf, jp] = mbti.split("");
-  const words = [];
-  words.push(ei === "E" ? "外向表达与资源连接能力较强" : "内在专注与深度思考能力较强");
-  words.push(sn === "S" ? "偏向现实经验和可执行细节" : "偏向趋势洞察和抽象想象");
-  words.push(tf === "T" ? "决策注重逻辑与标准" : "决策注重价值感与人际影响");
-  words.push(jp === "J" ? "做事有计划、节奏可控" : "做事灵活、适应变化速度快");
-  return words;
+function bindCards(root) {
+  root.querySelectorAll("[data-card]").forEach((e) => {
+    e.onclick = () => showCollection(e.dataset.card);
+    e.onkeydown = (ev) => {
+      if (ev.key === "Enter") showCollection(e.dataset.card);
+    };
+  });
+  root.querySelectorAll("[data-place]").forEach(
+    (b) =>
+      (b.onclick = (e) => {
+        e.stopPropagation();
+        placeCollection(b.dataset.place);
+      }),
+  );
 }
-
-function calcScore(mbti, zodiacKey, dayPillar, gender) {
-  const seed =
-    mbti.charCodeAt(0) +
-    mbti.charCodeAt(1) +
-    mbti.charCodeAt(2) +
-    mbti.charCodeAt(3) +
-    zodiacKey.charCodeAt(0) +
-    dayPillar.charCodeAt(0) +
-    dayPillar.charCodeAt(1) +
-    gender.charCodeAt(0);
-  return {
-    career: 65 + (seed % 31),
-    wealth: 60 + ((seed * 3) % 36),
-    relation: 58 + ((seed * 5) % 38),
-    growth: 62 + ((seed * 7) % 34)
+function renderCollection() {
+  const list = collection.filter(
+    (c) =>
+      filter === "all" ||
+      (filter === "photo" ? c.type !== "artifact" : c.type === "artifact"),
+  );
+  $("#collection-count").textContent = String(collection.length).padStart(
+    2,
+    "0",
+  );
+  $("#collection-grid").innerHTML =
+    list.slice(0, 5).map(card).join("") +
+    '<button class="collection-card upload-card" id="shelf-upload"><i>' +
+    icon("plus") +
+    "</i><b>收藏新的记忆</b><small>照片 / 视频 / 数字藏品</small></button>";
+  bindCards($("#collection-grid"));
+  $("#shelf-upload").onclick = () => $("#file-input").click();
+  renderArchive();
+}
+function renderArchive() {
+  const q = $("#archive-search").value.trim();
+  $("#archive-grid").innerHTML =
+    collection
+      .filter((c) => (c.name + c.location).includes(q))
+      .map(card)
+      .join("") ||
+    '<div class="empty-message">还没有找到这段记忆，试试其他关键词。</div>';
+  bindCards($("#archive-grid"));
+}
+$("#archive-search").oninput = renderArchive;
+$$("[data-filter]").forEach(
+  (b) =>
+    (b.onclick = () => {
+      filter = b.dataset.filter;
+      $$("[data-filter]").forEach((x) => x.classList.toggle("active", x === b));
+      renderCollection();
+    }),
+);
+function showCollection(id) {
+  const c = collection.find((x) => x.id === id);
+  if (!c) return;
+  modal(
+    `<div class="modal-eyebrow">${c.type === "artifact" ? "DIGITAL SOUVENIR" : "A MOMENT TO KEEP"}</div><h2>${escapeHTML(c.name)}</h2>${c.type === "artifact" ? `<div class="modal-artifact">${artifactSVG(c.kind)}</div>` : c.type === "video" ? `<video class="modal-media" src="${escapeHTML(c.src)}" controls autoplay></video>` : `<img class="modal-media" src="${escapeHTML(c.src)}" alt="${escapeHTML(c.name)}">`}<div class="artifact-detail"><span>收藏地点</span><b>${escapeHTML(c.location)}</b></div><div class="artifact-detail"><span>收藏时间</span><b>${escapeHTML(c.date)}</b></div>${c.sample ? "<p>这是用于体验策展的示例藏品。你可以上传自己的影像，让这座博物馆真正属于你。</p>" : ""}<div class="modal-actions"><button class="button" id="detail-close">继续浏览</button><button class="button primary" id="detail-place"><i data-icon="plus"></i>放入当前展馆</button></div>`,
+  );
+  $("#detail-close").onclick = () => $("#modal").close();
+  $("#detail-place").onclick = () => {
+    placeCollection(id);
+    $("#modal").close();
   };
 }
-
-function renderResult(formData) {
-  const { gender, zodiac, mbti, dayPillar } = formData;
-  const zodiacInfo = ZODIAC_MAP[zodiac];
-  const dayText = DAY_PILLAR_MAP[dayPillar] || "你的日柱结构偏向中和，关键在于后天选择与节奏把控。";
-  const scores = calcScore(mbti, zodiac, dayPillar, gender);
-  const mbtiTraitList = mbtiTraits(mbti);
-  const mbtiLines = mbtiTraitList.map((t) => `<li>${t}</li>`).join("");
-
-  const genderText =
-    gender === "male" ? "阳性能量表达较直接" : gender === "female" ? "阴性能量表达较细腻" : "性别表达更自由，优势在灵活切换角色";
-  const corePattern = scores.growth >= 80 ? "高成长驱动型" : scores.career >= 80 ? "目标推进型" : scores.relation >= 80 ? "关系协同型" : "稳健进阶型";
-  const careerAdvice =
-    scores.career >= 85
-      ? "你在关键节点有较强的主导能力，适合承担负责人或项目 owner 角色。建议主动拿结果导向的任务。"
-      : scores.career >= 72
-        ? "你的事业节奏偏稳步升级，适合在一个赛道持续累积专业壁垒。建议每季度做一次能力盘点。"
-        : "你的事业运更依赖环境匹配，先找“适配团队+适配节奏”比盲目冲刺更重要。建议缩小目标，先稳后快。";
-  const wealthAdvice =
-    scores.wealth >= 85
-      ? "财富倾向偏开源型，适合在主业外拓展第二增长点。注意控制高风险尝试比例。"
-      : scores.wealth >= 72
-        ? "财富倾向偏积累型，通过持续储蓄、稳健理财和技能增值更容易看到复利。"
-        : "财富波动可能较明显，建议先建立 6-12 个月应急储备，再配置中低风险资产。";
-  const relationAdvice =
-    scores.relation >= 82
-      ? "你在人际与亲密关系中具备较强连接能力，关键是建立边界，避免过度承担他人情绪。"
-      : scores.relation >= 68
-        ? "关系模式偏长期主义，重信任与兑现。建议保持稳定沟通频率，少用猜测代替确认。"
-        : "关系维度更需要刻意经营，建议练习“需求表达 + 冲突复盘”，减少冷处理。";
-  const riskWarning =
-    mbti.includes("N") && mbti.endsWith("P")
-      ? "你可能会在“灵感很多但收口不足”上消耗精力，建议建立每周固定复盘和交付清单。"
-      : mbti.includes("S") && mbti.endsWith("J")
-        ? "你可能在“过度追求确定性”时错过窗口期，建议为探索预留 10%-15% 的试错空间。"
-        : "你的风险点主要在节奏失衡，建议保持“高强度输出后必有恢复”的循环。";
-
-  const explainMbti = `MBTI（${mbti}）提供你的决策与行为底层结构：${mbtiTraitList.join("；")}。因此你在报告里会看到“节奏管理、决策方式、关系互动”的结论更偏向这一组特征。`;
-  const explainZodiac = `星座（${zodiacInfo.name}）用于补充外显风格与职业偏好：${zodiacInfo.trait}，并对应“${zodiacInfo.career}”这一发展倾向。`;
-  const explainDayPillar = `日柱（${dayPillar}）用于补充稳定的命理倾向：${dayText}。因此报告中的“长期走势、风险盲区”会参考这一维度。`;
-  const explainGender =
-    gender === "male"
-      ? "性别（男）作为表达风格修正项，倾向把相同特质表现为更直接的行动和竞争表达。"
-      : gender === "female"
-        ? "性别（女）作为表达风格修正项，倾向把相同特质表现为更细腻的关系感知和节奏拿捏。"
-        : "性别（其他/不设限）作为表达风格修正项，倾向在不同场景灵活切换表达方式。";
-
-  return `
-    <h2>你的综合画像</h2>
-    <p><strong>核心气质：</strong>${zodiacInfo.trait}，结合 ${mbti} 的结构，呈现出“${genderText}”的行为风格。你整体更接近 <strong>${corePattern}</strong>，即在关键选择上倾向先建立内在判断，再决定行动方式。</p>
-    <p><strong>八字日柱提示：</strong>${dayText}</p>
-    <p><strong>天赋落点：</strong>${zodiacInfo.career}。当你把“天赋优势”放到长期场景中，成长速度通常明显高于短期冲刺型路线。</p>
-
-    <h3>你的输入如何影响结论（可追溯说明）</h3>
-    <ul>
-      <li><strong>MBTI（约 40% 权重）：</strong>${explainMbti}</li>
-      <li><strong>星座（约 30% 权重）：</strong>${explainZodiac}</li>
-      <li><strong>八字日柱（约 25% 权重）：</strong>${explainDayPillar}</li>
-      <li><strong>性别表达修正（约 5% 权重）：</strong>${explainGender}</li>
-    </ul>
-    <p>换句话说：你看到的结论不是随机文案，而是由“MBTI 定结构、星座定外显、日柱定长期倾向、性别定表达方式”叠加得出。</p>
-
-    <h3>关键结论与证据链</h3>
-    <ul>
-      <li><strong>结论 1（行为模式）：</strong>${corePattern}。<br />证据：${mbti} 的决策结构 + ${zodiacInfo.name} 的外显风格 + ${dayPillar} 的节奏倾向。</li>
-      <li><strong>结论 2（职业发展）：</strong>${careerAdvice}<br />证据：星座职业偏好“${zodiacInfo.career}”叠加事业评分 ${scores.career}。</li>
-      <li><strong>结论 3（关系经营）：</strong>${relationAdvice}<br />证据：MBTI 人际处理维度 + 感情评分 ${scores.relation} + 日柱对稳定性的修正。</li>
-      <li><strong>结论 4（财富策略）：</strong>${wealthAdvice}<br />证据：财富评分 ${scores.wealth} + 你的执行风格（${mbti}）对风险偏好的影响。</li>
-    </ul>
-
-    <h3>一、性格结构（MBTI 细化）</h3>
-    <ul>${mbtiLines}</ul>
-    <p>这意味着你在决策时通常会先看自己“最看重什么”，再去安排执行顺序。若能把目标拆解为月度里程碑，你的稳定产出会更突出。</p>
-
-    <h3>二、关系与情感模式</h3>
-    <p>${relationAdvice}</p>
-    <p>你更适合“高质量、可持续”的关系经营方式：重承诺、重回应、重共识。关键不是讨好，而是边界清晰后的深度连接。</p>
-
-    <h3>三、事业路径与发展节奏</h3>
-    <p>${careerAdvice}</p>
-    <p>适配你的职业关键词是：长期积累、可验证成果、阶段性复盘。每当你能把抽象能力转为可量化成绩，职业势能会显著提升。</p>
-
-    <h3>四、财富风格与资源管理</h3>
-    <p>${wealthAdvice}</p>
-    <p>你的财务策略应遵循“先防守、再进攻”：先保证现金流安全，再去追求增量收益，这样整体波动更可控。</p>
-
-    <h3>五、风险盲区与修正建议</h3>
-    <p>${riskWarning}</p>
-    <p>建议你给自己设置一个固定的“校准动作”：每周 30 分钟复盘目标、投入与结果，避免努力方向偏移。</p>
-
-    <h3>六、未来 90 天行动清单</h3>
-    <ul>
-      <li>选一个最重要目标，拆解成 3 个可执行阶段并设置截止日期。</li>
-      <li>建立“优势放大”任务：每周至少做 1 件最能体现你强项的事。</li>
-      <li>关系上执行“及时表达 + 及时确认”，避免误解累积。</li>
-      <li>财务上完成一次预算重排，确保储蓄与成长投入并行。</li>
-    </ul>
-
-    <h3>命数倾向评分（娱乐参考）</h3>
-    <ul>
-      <li>事业运：${scores.career} / 100</li>
-      <li>财运：${scores.wealth} / 100</li>
-      <li>感情运：${scores.relation} / 100</li>
-      <li>成长运：${scores.growth} / 100</li>
-    </ul>
-    <p class="tip">提示：该分析属于性格与命理融合的轻量模型，适合做自我观察，不替代专业命理咨询。</p>
-  `;
+function placeCollection(id) {
+  const r = room();
+  if (selectedId) {
+    const item = r.items.find((x) => x.id === selectedId);
+    if (item) item.collectionId = id;
+  } else {
+    if (r.items.length >= 18) {
+      toast("这个分馆已有 18 个展位，新建分馆继续收藏吧");
+      return;
+    }
+    const n = r.items.length;
+    r.items.push({
+      id: crypto.randomUUID(),
+      collectionId: id,
+      x: Math.max(-4.8, Math.min(4.8, ((n % 4) - 1.5) * 2.5)),
+      z: Math.min(3.5, 1 + Math.floor(n / 4)),
+      rot: 0,
+    });
+    selectedId = r.items.at(-1).id;
+  }
+  markDirty();
+  buildRoom();
+  updateRoomUI();
+  toast("藏品已放入展馆 · 可在「展位布置」中调整位置");
 }
-
-const form = document.getElementById("analyze-form");
-const result = document.getElementById("result");
-const mbtiSelect = document.getElementById("mbti");
-const dayPillarSelect = document.getElementById("day-pillar");
-const birthDatetimeInput = document.getElementById("birth-datetime");
-const calcDayPillarBtn = document.getElementById("calc-day-pillar");
-const calcHint = document.getElementById("calc-hint");
-
-function fillSelectOptions() {
-  MBTI_TYPES.forEach((type) => {
-    const option = document.createElement("option");
-    option.value = type;
-    option.textContent = type;
-    mbtiSelect.appendChild(option);
+$("#add-room").onclick = () => {
+  modal(
+    '<div class="modal-eyebrow">A NEW ROOM FOR YOUR STORY</div><h2>给下一段故事，留一间房</h2><p>每个分馆都有独立的装修风格与展品布局。</p><form id="room-form"><label>分馆名称<input id="room-name" type="text" required maxlength="16" placeholder="例如：旅途中的小小奇遇"></label><label>初始风格<select id="room-style"><option value="european">古典艺廊 · 欧洲式</option><option value="chinese">东方雅集 · 中式</option><option value="egyptian">沙漠秘境 · 埃及式</option></select></label><div class="modal-actions"><button type="submit" class="button primary">创建分馆 <i data-icon="arrow"></i></button></div></form>',
+  );
+  $("#room-form").onsubmit = (e) => {
+    e.preventDefault();
+    const name = $("#room-name").value.trim();
+    if (!name) return;
+    const r = {
+      id: crypto.randomUUID(),
+      name,
+      theme: $("#room-style").value,
+      color: "ivory",
+      light: 75,
+      plants: true,
+      items: [],
+    };
+    state.rooms.push(r);
+    state.activeRoom = r.id;
+    selectedId = null;
+    markDirty();
+    updateRoomUI();
+    buildRoom();
+    $("#modal").close();
+    toast("新的分馆已为你开启");
+  };
+};
+$("#rename-button").onclick = () => {
+  modal(
+    `<div class="modal-eyebrow">MAKE IT YOURS</div><h2>为博物馆起一个名字</h2><form id="rename-form"><label>博物馆名称<input id="museum-title" required maxlength="24" type="text" value="${escapeHTML(state.name)}"></label><div class="modal-actions"><button class="button primary" type="submit">保存名称</button></div></form>`,
+  );
+  $("#rename-form").onsubmit = (e) => {
+    e.preventDefault();
+    const name = $("#museum-title").value.trim();
+    if (!name) return;
+    state.name = name;
+    markDirty();
+    updateRoomUI();
+    $("#modal").close();
+  };
+};
+$$("[data-theme]").forEach(
+  (b) =>
+    (b.onclick = () => {
+      room().theme = b.dataset.theme;
+      room().color = room().theme === "egyptian" ? "sand" : "ivory";
+      markDirty();
+      updateRoomUI();
+      buildRoom();
+    }),
+);
+$$("[data-color]").forEach(
+  (b) =>
+    (b.onclick = () => {
+      room().color = b.dataset.color;
+      markDirty();
+      updateRoomUI();
+      buildRoom();
+    }),
+);
+function setLightLabel(value) {
+  $("#light-label").textContent =
+    value < 40 ? "暮色微光" : value < 70 ? "柔和漫光" : "午后暖阳";
+}
+$("#light-slider").oninput = (e) => {
+  room().light = Number(e.target.value);
+  setLightLabel(room().light);
+  updateLight();
+  markDirty();
+};
+$("#plant-toggle").onclick = () => {
+  room().plants = !room().plants;
+  markDirty();
+  updateRoomUI();
+  buildRoom();
+};
+function switchDesignTab(tab) {
+  $$("[data-tab]").forEach((b) =>
+    b.classList.toggle("active", b.dataset.tab === tab),
+  );
+  $("#space-tools").hidden = tab !== "space";
+  $("#display-tools").hidden = tab !== "display";
+}
+$$("[data-tab]").forEach(
+  (b) => (b.onclick = () => switchDesignTab(b.dataset.tab)),
+);
+function updateSelectionUI() {
+  const item = room().items.find((x) => x.id === selectedId),
+    c = collection.find((c) => c.id === item?.collectionId);
+  $("#selected-type").textContent = item ? "已选中" : "未选择";
+  $("#selected-item").innerHTML = item
+    ? `<b>${escapeHTML(c?.name || "空白展位")}</b><span>${c?.type === "artifact" ? "数字藏品展台" : c ? "影像展架" : "等待一件珍藏"} · 点击下方藏品即可替换</span>`
+    : "点击展馆中的任意展品，<br>开始布置它的位置。";
+  for (const [id, key] of [
+    ["position-x", "x"],
+    ["position-z", "z"],
+    ["rotation", "rot"],
+  ]) {
+    $("#" + id).disabled = !item;
+    if (item) $("#" + id).value = item[key];
+  }
+  $("#remove-display").disabled = !item;
+}
+for (const [id, key] of [
+  ["position-x", "x"],
+  ["position-z", "z"],
+  ["rotation", "rot"],
+])
+  $("#" + id).oninput = (e) => {
+    const item = room().items.find((x) => x.id === selectedId);
+    if (!item) return;
+    item[key] = Number(e.target.value);
+    const obj = itemGroups.get(item.id);
+    obj.position.set(item.x, 0, item.z);
+    obj.rotation.y = THREE.MathUtils.degToRad(item.rot);
+    updateHighlight();
+    markDirty();
+  };
+$("#move-mode").onclick = () => {
+  moveMode = !moveMode;
+  $("#move-mode").classList.toggle("active", moveMode);
+  $("#move-mode").innerHTML =
+    "<i>" +
+    icon("move") +
+    "</i>" +
+    (moveMode ? "正在布置 · 点击结束" : "开启拖动布置");
+  $("#scene-instructions span").textContent = moveMode
+    ? "拖动展位移动 · 点击选择展品"
+    : "拖动旋转 · 滚轮缩放 · 点击展品";
+};
+$("#add-pedestal").onclick = () => {
+  if (room().items.length >= 18) {
+    toast("展位数量已达上限，请新建分馆");
+    return;
+  }
+  room().items.push({
+    id: crypto.randomUUID(),
+    collectionId: null,
+    x: 0,
+    z: 3,
+    rot: 0,
   });
-
-  DAY_PILLARS.forEach((pillar) => {
-    const option = document.createElement("option");
-    option.value = pillar;
-    option.textContent = pillar;
-    dayPillarSelect.appendChild(option);
+  selectedId = room().items.at(-1).id;
+  markDirty();
+  buildRoom();
+  updateRoomUI();
+  toast("空白展位已添加 · 从藏品库挑选你的珍藏");
+};
+$("#remove-display").onclick = () => {
+  if (!selectedId) return;
+  room().items = room().items.filter((i) => i.id !== selectedId);
+  selectedId = null;
+  markDirty();
+  buildRoom();
+  updateRoomUI();
+  toast("展位已移除，藏品仍保留在藏品库中");
+};
+function setPreview(value) {
+  preview = value;
+  document.body.classList.toggle("preview-mode", value);
+  $("#preview-button").innerHTML =
+    "<i>" +
+    icon(value ? "edit" : "eye") +
+    "</i>" +
+    (value ? "返回编辑" : "游客视角");
+  selectedId = null;
+  updateSelectionUI();
+  updateHighlight();
+  requestAnimationFrame(resizeScene);
+}
+$("#preview-button").onclick = () => setPreview(!preview);
+$("#exit-preview").onclick = () => setPreview(false);
+function navigate(page) {
+  if (preview) setPreview(false);
+  for (const name of ["studio", "collection", "explore"])
+    $("#" + name + "-page").hidden = name !== page;
+  $$("[data-page]").forEach((b) =>
+    b.classList.toggle("active", b.dataset.page === page),
+  );
+  if (page === "studio") requestAnimationFrame(resizeScene);
+  if (page === "explore") renderExplore();
+  if (page === "collection") renderArchive();
+}
+$$("[data-page]").forEach((b) => (b.onclick = () => navigate(b.dataset.page)));
+$$("[data-back]").forEach((b) => (b.onclick = () => navigate("studio")));
+$("#help-button").onclick = () =>
+  modal(
+    '<div class="modal-eyebrow">WELCOME TO YOUR MUSEUM</div><h2>一座关于你的博物馆</h2><p>① 选择建筑风格、空间配色与光线，为展馆定下基调。</p><p>② 点击展品，使用「展位布置」中的滑杆或拖动模式移动展位。</p><p>③ 上传照片与视频，在藏品卡片点击「布展」；选中展位时会替换该展位，否则会添加新展位。</p><p>④ 创建独立分馆，收藏不同主题的故事。完成后点击「保存展馆」。</p><div class="view-hint">当前为本地原型。布局保存在此浏览器，上传媒体保存在 IndexedDB；清除浏览器数据会移除它们。游客视角是本机预览，尚未开放公开分享或账号同步。</div>',
+  );
+$("#profile-button").onclick = () =>
+  modal(
+    `<div class="modal-eyebrow">YOUR PERSONAL SPACE</div><h2>${escapeHTML(state.name)}</h2><p>你的故事由你策展。当前拥有 ${state.rooms.length} 个分馆和 ${collection.length} 件藏品。</p><div class="view-hint">当前为本地访客空间，不需要登录。跨设备同步、公开分享和实际打卡领取将在后续接入。</div>`,
+  );
+for (const id of ["upload-button", "archive-upload"])
+  $("#" + id).onclick = () => $("#file-input").click();
+$("#file-input").onchange = async (e) => {
+  let count = 0;
+  for (const file of e.target.files) {
+    if (!/^image\/|^video\//.test(file.type)) {
+      toast("请选择图片或视频文件");
+      continue;
+    }
+    if (file.size > 40 * 1024 * 1024) {
+      toast("单个文件请小于 40MB");
+      continue;
+    }
+    const media = {
+      id: crypto.randomUUID(),
+      name: file.name.replace(/\.[^.]+$/, ""),
+      type: file.type.startsWith("video") ? "video" : "photo",
+      location: "我的私人收藏",
+      date: new Date().toLocaleDateString("zh-CN"),
+      blob: file,
+    };
+    try {
+      await persistMedia(media);
+      collection.push({ ...media, src: URL.createObjectURL(file) });
+      count++;
+    } catch {
+      toast("媒体保存失败，请检查浏览器存储空间");
+    }
+  }
+  e.target.value = "";
+  renderCollection();
+  if (count) toast(`已收藏 ${count} 段新记忆 · 点击「布展」放入展馆`);
+};
+const destinations = [
+  {
+    name: "罗马 · 永恒之城",
+    description: "漫步古老街巷，把古典文明的轮廓带回自己的收藏馆。",
+    kind: "vase",
+    id: "vase",
+  },
+  {
+    name: "杭州 · 东方雅集",
+    description: "在湖山与檐角之间，收藏一座属于旅途的东方琉璃塔。",
+    kind: "pagoda",
+    id: "pagoda",
+  },
+  {
+    name: "吉萨 · 沙漠回响",
+    description: "让光与沙留下的故事，成为你的博物馆中一件珍藏。",
+    kind: "pyramid",
+    id: "pyramid",
+  },
+];
+function renderExplore() {
+  $("#explore-grid").innerHTML = destinations
+    .map(
+      (d, i) =>
+        `<article class="destination-card"><div class="destination-art">${artifactSVG(d.kind)}</div><div class="destination-info"><div class="eyebrow">LOCATION EXCLUSIVE · 0${i + 1}</div><h3>${d.name}</h3><p>${d.description}</p><button class="button" data-checkin="${i}"><i>${icon("pin")}</i>体验打卡流程</button></div></article>`,
+    )
+    .join("");
+  $$("[data-checkin]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const d = destinations[Number(b.dataset.checkin)];
+        modal(
+          `<div class="modal-eyebrow">A SOUVENIR FROM THE WORLD</div><h2>${d.name}</h2><div class="modal-artifact">${artifactSVG(d.kind)}</div><div class="view-hint">这是打卡领取的概念演示，不会核验实际位置。正式领取将需要到达指定地点并完成线下验证。</div><div class="modal-actions"><button class="button primary" id="demo-checkin">体验领取与布展 <i data-icon="arrow"></i></button></div>`,
+        );
+        $("#demo-checkin").onclick = () => {
+          $("#modal").close();
+          navigate("studio");
+          selectedId = null;
+          placeCollection(d.id);
+        };
+      }),
+  );
+}
+// A locally rendered, original architectural gallery. All geometry is editable.
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xe9e9e3);
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+$("#scene").appendChild(renderer.domElement);
+const camera = new THREE.OrthographicCamera(-9, 9, 8, -8, 0.1, 100);
+let cameraAngle = 0.7,
+  cameraElevation = 0.64,
+  zoom = 1,
+  topView = false;
+const ambient = new THREE.AmbientLight(0xfffae9, 1.7);
+scene.add(ambient);
+const sun = new THREE.DirectionalLight(0xfff2d3, 3.7);
+sun.position.set(-5, 14, 9);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {
+  left: -12,
+  right: 12,
+  top: 12,
+  bottom: -12,
+  near: 1,
+  far: 50,
+});
+sun.shadow.bias = -0.001;
+sun.shadow.normalBias = 0.035;
+sun.shadow.radius = 4;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xe9efee, 1.1);
+fill.position.set(8, 6, -4);
+scene.add(fill);
+let architecture = new THREE.Group();
+scene.add(architecture);
+const itemGroups = new Map(),
+  textureCache = new Map();
+let selectionRing;
+const mat = (color, extra = {}) =>
+  new THREE.MeshStandardMaterial({ color, roughness: 0.78, ...extra });
+function mesh(geo, material, parent = architecture, x = 0, y = 0, z = 0) {
+  const m = new THREE.Mesh(geo, material);
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+function box(w, h, d, material, parent = architecture, x = 0, y = 0, z = 0) {
+  return mesh(new THREE.BoxGeometry(w, h, d), material, parent, x, y, z);
+}
+function cylinder(rt, rb, h, material, parent, x, y, z, segments = 32) {
+  return mesh(
+    new THREE.CylinderGeometry(rt, rb, h, segments),
+    material,
+    parent,
+    x,
+    y,
+    z,
+  );
+}
+function stoneTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#e1dccd";
+  ctx.fillRect(0, 0, 256, 256);
+  let seed = 5;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  for (let i = 0; i < 6000; i++) {
+    ctx.fillStyle = `rgba(${rand() > 0.5 ? "90,84,63" : "255,251,230"},${rand() * 0.055})`;
+    ctx.fillRect(rand() * 256, rand() * 256, rand() * 4 + 1, rand() * 4 + 1);
+  }
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath();
+    ctx.moveTo(rand() * 256, 0);
+    ctx.bezierCurveTo(rand() * 256, 85, rand() * 256, 160, rand() * 256, 256);
+    ctx.strokeStyle = "#bcb59b25";
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+  }
+  const t = new THREE.CanvasTexture(canvas);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+const stoneMap = stoneTexture();
+function archShape(w, h) {
+  const s = new THREE.Shape();
+  s.moveTo(-w / 2, 0);
+  s.lineTo(-w / 2, h - w / 2);
+  s.absarc(0, h - w / 2, w / 2, Math.PI, 0, true);
+  s.lineTo(w / 2, 0);
+  s.closePath();
+  return s;
+}
+function archFrame(w, h, thickness, material, x, z) {
+  const s = archShape(w, h);
+  const hole = new THREE.Path();
+  hole.moveTo(-w / 2 + thickness, 0);
+  hole.lineTo(w / 2 - thickness, 0);
+  hole.lineTo(w / 2 - thickness, h - w / 2);
+  hole.absarc(0, h - w / 2, w / 2 - thickness, 0, Math.PI, false);
+  hole.lineTo(-w / 2 + thickness, 0);
+  s.holes.push(hole);
+  const obj = mesh(
+    new THREE.ExtrudeGeometry(s, { depth: 0.15, bevelEnabled: false }),
+    material,
+    architecture,
+    x,
+    0.14,
+    z,
+  );
+  return obj;
+}
+function buildColumn(x, z, t) {
+  const g = new THREE.Group();
+  architecture.add(g);
+  g.position.set(x, 0, z);
+  const stone = mat(t.column, { map: stoneMap }),
+    accent = mat(t.metal, { metalness: 0.3 });
+  if (room().theme === "chinese") {
+    box(0.48, 0.18, 0.48, mat(0x70765f), g, 0, 0.13, 0);
+    cylinder(0.16, 0.18, 3.7, mat(t.wood), g, 0, 2, 0);
+    box(0.58, 0.17, 0.48, stone, g, 0, 3.93, 0);
+    box(0.7, 0.15, 0.48, stone, g, 0, 4.08, 0);
+    box(0.5, 0.14, 0.7, stone, g, 0, 4.21, 0);
+  } else {
+    box(0.68, 0.16, 0.68, stone, g, 0, 0.12, 0);
+    box(0.55, 0.1, 0.55, stone, g, 0, 0.24, 0);
+    cylinder(0.25, 0.29, 0.19, stone, g, 0, 0.38, 0);
+    cylinder(0.19, 0.23, 3.05, stone, g, 0, 1.97, 0);
+    if (room().theme === "european") {
+      for (let n = 0; n < 12; n++) {
+        const a = (n * Math.PI) / 6;
+        cylinder(
+          0.02,
+          0.026,
+          2.8,
+          mat(t.column),
+          g,
+          Math.cos(a) * 0.215,
+          1.97,
+          Math.sin(a) * 0.215,
+          8,
+        );
+      }
+    }
+    cylinder(0.29, 0.22, 0.2, stone, g, 0, 3.58, 0);
+    cylinder(0.34, 0.29, 0.16, stone, g, 0, 3.75, 0);
+    box(0.72, 0.18, 0.72, stone, g, 0, 3.93, 0);
+    if (room().theme === "egyptian") {
+      cylinder(0.36, 0.2, 0.25, accent, g, 0, 3.66, 0);
+      for (let n = 0; n < 3; n++)
+        cylinder(0.215, 0.215, 0.035, accent, g, 0, 1 + n * 0.8, 0);
+    }
+  }
+}
+function plant(x, z) {
+  const g = new THREE.Group();
+  architecture.add(g);
+  g.position.set(x, 0, z);
+  cylinder(0.3, 0.24, 0.5, mat(0xc6c2a8), g, 0, 0.33, 0);
+  cylinder(0.28, 0.28, 0.04, mat(0x4e5440), g, 0, 0.6, 0);
+  const leaf = mat(0x637653, { side: THREE.DoubleSide });
+  for (let i = 0; i < 15; i++) {
+    const a = i * 2.4,
+      high = 0.6 + (i % 5) * 0.19;
+    const stem = cylinder(
+      0.012,
+      0.015,
+      high,
+      mat(0x65704b),
+      g,
+      Math.sin(a) * 0.13,
+      0.59 + high / 2,
+      Math.cos(a) * 0.13,
+      5,
+    );
+    stem.rotation.z = Math.sin(a) * 0.2;
+    const l = mesh(
+      new THREE.SphereGeometry(0.18, 8, 8),
+      leaf,
+      g,
+      Math.sin(a) * 0.34,
+      0.75 + high,
+      Math.cos(a) * 0.34,
+    );
+    l.scale.set(0.6, 2.2, 0.24);
+    l.rotation.set(Math.cos(a) * 0.6, a, Math.sin(a) * 0.6);
+  }
+}
+function clearGroup(group) {
+  const disposeMaterials = new Set();
+  group.traverse((o) => {
+    if (o.isMesh) {
+      o.geometry.dispose();
+      if (Array.isArray(o.material))
+        o.material.forEach((m) => disposeMaterials.add(m));
+      else disposeMaterials.add(o.material);
+    }
   });
+  disposeMaterials.forEach((m) => m.dispose());
+  group.clear();
 }
-
-fillSelectOptions();
-
-function mod(n, m) {
-  return ((n % m) + m) % m;
-}
-
-function parseDatetimeLocal(datetimeText) {
-  if (!datetimeText) return null;
-  const [datePart, timePart] = datetimeText.split("T");
-  if (!datePart || !timePart) return null;
-  const d = datePart.split("-").map(Number);
-  const t = timePart.split(":").map(Number);
-  if (d.length !== 3 || t.length < 2) return null;
-  const [year, month, day] = d;
-  const [hour, minute] = t;
-  if (!year || !month || !day || Number.isNaN(hour) || Number.isNaN(minute)) return null;
-  return { year, month, day, hour, minute };
-}
-
-function shiftToNextDay(year, month, day) {
-  const temp = new Date(year, month - 1, day);
-  temp.setDate(temp.getDate() + 1);
-  return { year: temp.getFullYear(), month: temp.getMonth() + 1, day: temp.getDate() };
-}
-
-function getDayPillarByBirthday(datetimeText) {
-  const parsed = parseDatetimeLocal(datetimeText);
-  if (!parsed) return null;
-
-  let { year, month, day, hour } = parsed;
-  // Common Bazi convention: late Zi hour (23:00-23:59) counts as next day.
-  if (hour >= 23) {
-    const shifted = shiftToNextDay(year, month, day);
-    year = shifted.year;
-    month = shifted.month;
-    day = shifted.day;
+function buildRoom() {
+  clearGroup(architecture);
+  itemGroups.clear();
+  selectionRing = null;
+  const r = room(),
+    t = themes[r.theme],
+    wallColor = r.color === "ivory" ? t.wall : colors[r.color].value;
+  const wall = mat(wallColor, { map: stoneMap }),
+    stone = mat(t.column, { map: stoneMap }),
+    floor = mat(t.floor, { map: stoneMap }),
+    gold = mat(t.metal, { metalness: 0.4, roughness: 0.46 }),
+    dark = mat(t.wood);
+  box(13.3, 0.25, 10.3, stone, architecture, 0, -0.14, 0);
+  box(13.12, 0.07, 10.12, gold, architecture, 0, -0.02, 0);
+  box(12.95, 0.06, 9.95, floor, architecture, 0, 0.04, 0);
+  for (let x = 0; x < 13; x++)
+    for (let z = 0; z < 10; z++) {
+      const c = new THREE.Color(t.floor);
+      if ((x + z) % 2) c.multiplyScalar(0.955);
+      box(
+        0.983,
+        0.014,
+        0.983,
+        mat(c, { map: stoneMap }),
+        architecture,
+        x - 6,
+        0.078,
+        z - 4.5,
+      );
+    }
+  for (const z of [-4.7, 4.7])
+    box(12.55, 0.016, 0.028, gold, architecture, 0, 0.09, z);
+  for (const x of [-6.2, 6.2])
+    box(0.028, 0.016, 9.45, gold, architecture, x, 0.09, 0);
+  const ring = mesh(
+    new THREE.RingGeometry(2.15, 2.18, 96),
+    gold,
+    architecture,
+    0,
+    0.095,
+    0.2,
+  );
+  ring.rotation.x = -Math.PI / 2;
+  const ring2 = mesh(
+    new THREE.RingGeometry(2.28, 2.3, 96),
+    gold,
+    architecture,
+    0,
+    0.095,
+    0.2,
+  );
+  ring2.rotation.x = -Math.PI / 2;
+  box(13, 0.36, 0.4, stone, architecture, 0, 0.25, -5);
+  box(13, 3.6, 0.24, wall, architecture, 0, 2.2, -5);
+  box(0.24, 3.9, 10, wall, architecture, -6.5, 2.06, 0);
+  box(0.36, 0.4, 10, stone, architecture, -6.5, 0.28, 0);
+  box(13.4, 0.16, 0.55, stone, architecture, 0, 4.05, -5);
+  box(0.54, 0.16, 10.15, stone, architecture, -6.5, 4.05, 0);
+  box(13.25, 0.12, 0.37, stone, architecture, 0, 3.81, -4.9);
+  box(0.4, 0.12, 10.1, stone, architecture, -6.4, 3.81, 0);
+  if (r.theme === "european") {
+    for (const x of [-4.25, 0, 4.25]) {
+      mesh(
+        new THREE.ShapeGeometry(archShape(2.3, 3.12)),
+        mat(0xa9ae99),
+        architecture,
+        x,
+        0.2,
+        -4.86,
+      );
+      archFrame(2.55, 3.27, 0.16, stone, x, -4.82);
+      archFrame(2.17, 3.03, 0.045, gold, x, -4.65);
+      if (x === 0) {
+        const niche = mesh(
+          new THREE.ShapeGeometry(archShape(1.99, 2.92)),
+          mat(0x747d68),
+          architecture,
+          x,
+          0.19,
+          -4.61,
+        );
+        box(1.9, 0.11, 0.4, stone, architecture, 0, 0.23, -4.43);
+        box(0.05, 1.45, 0.035, gold, architecture, 0, 1.1, -4.59);
+      }
+    }
+    for (const x of [-6.2, -2.15, 2.15, 6.2]) buildColumn(x, -4.65, t);
+    buildColumn(-6.15, 3.9, t);
+    buildColumn(6.15, -4.65, t);
+  } else if (r.theme === "chinese") {
+    for (const x of [-4.25, 0, 4.25]) {
+      box(2.7, 2.55, 0.08, dark, architecture, x, 1.92, -4.81);
+      box(2.5, 2.32, 0.06, mat(0xb1b9a0), architecture, x, 1.92, -4.75);
+      for (let n = -2; n <= 2; n++) {
+        box(0.04, 2.32, 0.06, dark, architecture, x + n * 0.45, 1.92, -4.69);
+        box(2.5, 0.04, 0.06, dark, architecture, x, 1.92 + n * 0.45, -4.68);
+      }
+    }
+    for (const x of [-6.2, -2.1, 2.1, 6.2]) buildColumn(x, -4.55, t);
+    buildColumn(-6.15, 3.9, t);
+    box(13.7, 0.22, 0.65, dark, architecture, 0, 4.32, -4.7);
+    for (const x of [-3, 3]) {
+      cylinder(0.22, 0.22, 0.43, mat(0xc5aa6e), architecture, x, 3.25, -3.9);
+      cylinder(0.23, 0.23, 0.045, dark, architecture, x, 3.48, -3.9);
+      cylinder(0.23, 0.23, 0.045, dark, architecture, x, 3.02, -3.9);
+    }
+  } else {
+    for (const x of [-4.2, 0, 4.2]) {
+      box(2.55, 2.7, 0.12, mat(0xb09b75), architecture, x, 1.76, -4.8);
+      box(2.3, 2.5, 0.05, mat(0xc0aa80), architecture, x, 1.77, -4.7);
+      box(2.85, 0.26, 0.35, stone, architecture, x, 3.23, -4.75);
+      for (let n = 0; n < 3; n++) {
+        const symbol = mesh(
+          new THREE.TorusGeometry(0.11, 0.017, 5, 16),
+          gold,
+          architecture,
+          x - 0.6 + n * 0.6,
+          2.9,
+          -4.6,
+        );
+        box(
+          0.03,
+          0.18,
+          0.03,
+          gold,
+          architecture,
+          x - 0.6 + n * 0.6,
+          2.73,
+          -4.6,
+        );
+      }
+    }
+    for (const x of [-6.1, -2.1, 2.1, 6.1]) buildColumn(x, -4.5, t);
+    buildColumn(-6.1, 3.8, t);
+    for (const x of [-5.8, 5.8]) {
+      box(0.45, 0.17, 0.45, stone, architecture, x, 0.2, 2.5);
+      mesh(
+        new THREE.CylinderGeometry(0.035, 0.17, 2.35, 4),
+        gold,
+        architecture,
+        x,
+        1.45,
+        2.5,
+      );
+    }
   }
-
-  const targetUTC = Date.UTC(year, month - 1, day);
-  // Commonly used reference: 1984-02-02 as a JiaZi day.
-  const baseUTC = Date.UTC(1984, 1, 2);
-  const dayDiff = Math.floor((targetUTC - baseUTC) / 86400000);
-  const idx = mod(dayDiff, 60);
-  return DAY_PILLARS[idx];
-}
-
-calcDayPillarBtn.addEventListener("click", () => {
-  const birthday = birthDatetimeInput.value;
-  const pillar = getDayPillarByBirthday(birthday);
-  if (!pillar) {
-    calcHint.textContent = "请先输入有效出生时间（公历，精确到时分）。";
-    return;
+  // A floating room rests over a softly shadowed ground plane.
+  box(200, 0.05, 200, mat(0xe9e9e3), architecture, 0, -0.36, 0);
+  if (r.plants) {
+    plant(-5.7, -3.45);
+    plant(5.7, -3.5);
+    plant(-5.75, 2.6);
   }
-
-  dayPillarSelect.value = pillar;
-  calcHint.textContent = `已计算：${birthday.replace("T", " ")} 对应日柱为 ${pillar}（可手动修改）。`;
+  const bench = mat(r.theme === "chinese" ? 0x746852 : 0xc4c3ad);
+  box(2.3, 0.15, 0.65, bench, architecture, 0, 0.52, 3.5);
+  for (const x of [-0.9, 0.9])
+    box(0.16, 0.43, 0.5, dark, architecture, x, 0.25, 3.5);
+  for (const item of r.items) buildDisplay(item, t);
+  updateLight();
+  updateHighlight();
+  $("#loading").classList.add("done");
+}
+function photoTexture(src) {
+  if (textureCache.has(src)) return textureCache.get(src);
+  const tex = new THREE.TextureLoader().load(src);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  textureCache.set(src, tex);
+  return tex;
+}
+function buildDisplay(item, t) {
+  const g = new THREE.Group();
+  g.userData.itemId = item.id;
+  g.position.set(item.x, 0, item.z);
+  g.rotation.y = THREE.MathUtils.degToRad(item.rot);
+  architecture.add(g);
+  itemGroups.set(item.id, g);
+  const c = collection.find((c) => c.id === item.collectionId),
+    stone = mat(t.column, { map: stoneMap }),
+    metal = mat(t.metal, { metalness: 0.45, roughness: 0.4 });
+  if (c?.type === "photo" || c?.type === "video") {
+    box(1.85, 0.12, 0.55, stone, g, 0, 0.14, 0);
+    box(0.09, 1.25, 0.09, metal, g, -0.67, 0.83, 0);
+    box(0.09, 1.25, 0.09, metal, g, 0.67, 0.83, 0);
+    box(2.12, 1.62, 0.12, mat(0x686c55), g, 0, 1.72, 0);
+    box(2.02, 1.51, 0.06, metal, g, 0, 1.72, 0.077);
+    box(1.9, 1.39, 0.032, mat(0xe9e3cc), g, 0, 1.72, 0.115);
+    let tex;
+    if (c.type === "video") {
+      let video = videoElements.get(c.id);
+      if (!video) {
+        video = document.createElement("video");
+        video.src = c.src;
+        video.muted = true;
+        video.loop = true;
+        video.playsInline = true;
+        video.play().catch(() => {});
+        videoElements.set(c.id, video);
+      }
+      tex = new THREE.VideoTexture(video);
+      tex.colorSpace = THREE.SRGBColorSpace;
+    } else tex = photoTexture(c.src);
+    const painting = mesh(
+      new THREE.PlaneGeometry(1.74, 1.22),
+      new THREE.MeshStandardMaterial({
+        map: tex,
+        roughness: 1,
+        side: THREE.DoubleSide,
+      }),
+      g,
+      0,
+      1.72,
+      0.139,
+    );
+    box(0.52, 0.14, 0.025, mat(0xebe6d3), g, 0, 0.54, 0.29);
+  } else {
+    box(1.2, 0.09, 1.2, metal, g, 0, 0.12, 0);
+    box(1.12, 0.12, 1.12, stone, g, 0, 0.22, 0);
+    box(1.02, 1.02, 1.02, stone, g, 0, 0.79, 0);
+    box(1.17, 0.09, 1.17, stone, g, 0, 1.34, 0);
+    box(0.35, 0.12, 0.025, metal, g, 0, 1.02, 0.53);
+    if (c) buildArtifact(c.kind, g, 1.4);
+    else {
+      const tor = mesh(
+        new THREE.TorusGeometry(0.17, 0.025, 8, 32),
+        metal,
+        g,
+        0,
+        1.47,
+        0,
+      );
+      tor.rotation.x = -Math.PI / 2;
+    }
+  }
+}
+const videoElements = new Map();
+function buildArtifact(kind, g, base) {
+  const gold = mat(0xb69a5e, { metalness: 0.66, roughness: 0.37 });
+  if (kind === "vase") {
+    const points = [
+      [0.17, 0],
+      [0.2, 0.08],
+      [0.3, 0.18],
+      [0.39, 0.38],
+      [0.4, 0.55],
+      [0.29, 0.75],
+      [0.12, 0.85],
+      [0.1, 1.05],
+      [0.18, 1.08],
+      [0.18, 1.15],
+    ].map((p) => new THREE.Vector2(...p));
+    mesh(new THREE.LatheGeometry(points, 40), gold, g, 0, base, 0);
+    for (const s of [-1, 1]) {
+      const handle = mesh(
+        new THREE.TorusGeometry(0.23, 0.043, 10, 32, Math.PI * 1.5),
+        gold,
+        g,
+        s * 0.32,
+        base + 0.62,
+        0,
+      );
+      handle.rotation.z = s < 0 ? Math.PI / 4 : Math.PI * 0.75;
+    }
+    for (const h of [0.16, 0.71, 1.08])
+      cylinder(
+        h > 1 ? 0.185 : 0.31,
+        h > 1 ? 0.185 : 0.31,
+        0.025,
+        mat(0x8e7340, { metalness: 0.5 }),
+        g,
+        0,
+        base + h,
+        0,
+      );
+  } else if (kind === "pagoda") {
+    const roofMat = mat(0x536b50, { metalness: 0.12 }),
+      wood = mat(0x9c8051);
+    box(0.68, 0.06, 0.68, wood, g, 0, base + 0.03, 0);
+    for (let n = 0; n < 3; n++) {
+      const y = base + 0.14 + n * 0.32,
+        sz = 0.67 - n * 0.13;
+      box(sz * 0.68, 0.27, sz * 0.68, wood, g, 0, y + 0.1, 0);
+      for (const x of [-1, 1])
+        for (const z of [-1, 1])
+          cylinder(
+            0.024,
+            0.024,
+            0.29,
+            gold,
+            g,
+            x * sz * 0.27,
+            y + 0.1,
+            z * sz * 0.27,
+            8,
+          );
+      const roof = mesh(
+        new THREE.CylinderGeometry(0.07, sz * 0.85, 0.23, 4),
+        roofMat,
+        g,
+        0,
+        y + 0.33,
+        0,
+      );
+      roof.rotation.y = Math.PI / 4;
+      const brim = box(sz * 1.1, 0.035, sz * 1.1, roofMat, g, 0, y + 0.22, 0);
+      cylinder(0.015, 0.024, 0.25, gold, g, 0, base + 1.14, 0, 8);
+    }
+  } else if (kind === "pyramid") {
+    const p = mesh(
+      new THREE.ConeGeometry(0.72, 1.03, 4),
+      mat(0xc4a668, { metalness: 0.17 }),
+      g,
+      0,
+      base + 0.54,
+      0,
+    );
+    p.rotation.y = Math.PI / 4;
+    for (let n = 0; n < 7; n++) {
+      const size = 1.01 * (1 - (n + 1) / 9);
+      const edges = new THREE.EdgesGeometry(
+        new THREE.BoxGeometry(size, 0.01, size),
+      );
+      const line = new THREE.LineSegments(
+        edges,
+        new THREE.LineBasicMaterial({
+          color: 0x947a45,
+          transparent: true,
+          opacity: 0.35,
+        }),
+      );
+      line.position.set(0, base + 0.13 + n * 0.12, 0);
+      g.add(line);
+    }
+  } else {
+    const marble = mat(0xbcbda5, { map: stoneMap });
+    box(0.6, 0.07, 0.54, marble, g, 0, base + 0.04, 0);
+    const chest = mesh(
+      new THREE.SphereGeometry(0.37, 16, 12),
+      marble,
+      g,
+      0,
+      base + 0.27,
+      0,
+    );
+    chest.scale.set(1, 0.75, 0.65);
+    cylinder(0.11, 0.18, 0.28, marble, g, 0, base + 0.48, 0);
+    const head = mesh(
+      new THREE.IcosahedronGeometry(0.26, 2),
+      marble,
+      g,
+      0,
+      base + 0.81,
+      0,
+    );
+    head.scale.set(0.8, 1.15, 0.86);
+    const hair = mesh(
+      new THREE.SphereGeometry(0.27, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
+      mat(0x9fa38a),
+      g,
+      0,
+      base + 0.89,
+      -0.025,
+    );
+    hair.scale.set(0.9, 1, 0.92);
+    box(0.055, 0.1, 0.08, marble, g, 0, base + 0.78, 0.23);
+  }
+}
+function updateLight() {
+  const f = room().light / 100;
+  sun.intensity = 0.7 + f * 3.7;
+  ambient.intensity = 0.8 + f * 1.2;
+  renderer.toneMappingExposure = 0.85 + f * 0.4;
+}
+function updateHighlight() {
+  if (selectionRing) {
+    architecture.remove(selectionRing);
+    selectionRing.geometry.dispose();
+    selectionRing.material.dispose();
+    selectionRing = null;
+  }
+  if (!selectedId || preview) return;
+  const item = room().items.find((x) => x.id === selectedId);
+  if (!item) return;
+  selectionRing = mesh(
+    new THREE.RingGeometry(0.78, 0.81, 64),
+    new THREE.MeshBasicMaterial({ color: 0x965b47, side: THREE.DoubleSide }),
+    architecture,
+    item.x,
+    0.103,
+    item.z,
+  );
+  selectionRing.rotation.x = -Math.PI / 2;
+}
+function updateCamera() {
+  const elevation = topView ? 1.52 : cameraElevation;
+  camera.position.set(
+    Math.sin(cameraAngle) * 22 * Math.cos(elevation),
+    22 * Math.sin(elevation),
+    Math.cos(cameraAngle) * 22 * Math.cos(elevation),
+  );
+  camera.lookAt(0, 0.8, -0.2);
+  camera.zoom = zoom;
+  camera.updateProjectionMatrix();
+  $("#zoom-label").textContent = Math.round(zoom * 100) + "%";
+}
+function resizeScene() {
+  const rect = $("#scene").getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  renderer.setSize(rect.width, rect.height);
+  const aspect = rect.width / rect.height,
+    half = Math.max(8.2, 10.7 / aspect);
+  camera.left = -half * aspect;
+  camera.right = half * aspect;
+  camera.top = half;
+  camera.bottom = -half;
+  updateCamera();
+}
+new ResizeObserver(resizeScene).observe($("#viewport"));
+function changeZoom(delta) {
+  zoom = Math.max(0.65, Math.min(1.9, zoom + delta));
+  updateCamera();
+}
+$("#zoom-in").onclick = () => changeZoom(0.1);
+$("#zoom-out").onclick = () => changeZoom(-0.1);
+$("#reset-camera").onclick = () => {
+  cameraAngle = 0.7;
+  cameraElevation = 0.64;
+  zoom = 1;
+  topView = false;
+  $("#top-view").classList.remove("active");
+  updateCamera();
+};
+$("#top-view").onclick = () => {
+  topView = !topView;
+  $("#top-view").classList.toggle("active", topView);
+  updateCamera();
+};
+const raycaster = new THREE.Raycaster(),
+  pointer = new THREE.Vector2(),
+  groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
+  intersection = new THREE.Vector3();
+let drag = null;
+function cast(e) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.set(
+    ((e.clientX - rect.left) / rect.width) * 2 - 1,
+    (-(e.clientY - rect.top) / rect.height) * 2 + 1,
+  );
+  raycaster.setFromCamera(pointer, camera);
+}
+function pick(e) {
+  cast(e);
+  const hits = raycaster.intersectObjects([...itemGroups.values()], true);
+  for (const hit of hits) {
+    let obj = hit.object;
+    while (obj && !obj.userData.itemId) obj = obj.parent;
+    if (obj) return obj.userData.itemId;
+  }
+  return null;
+}
+renderer.domElement.addEventListener("pointerdown", (e) => {
+  const id = pick(e);
+  cast(e);
+  raycaster.ray.intersectPlane(groundPlane, intersection);
+  const item = room().items.find((i) => i.id === id);
+  drag = {
+    x: e.clientX,
+    y: e.clientY,
+    lastX: e.clientX,
+    lastY: e.clientY,
+    id,
+    moved: false,
+    offset: item
+      ? { x: item.x - intersection.x, z: item.z - intersection.z }
+      : null,
+  };
+  renderer.domElement.setPointerCapture(e.pointerId);
 });
-
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const gender = document.getElementById("gender").value;
-  const zodiac = document.getElementById("zodiac").value;
-  const mbti = normalizeMbti(document.getElementById("mbti").value);
-  const dayPillar = document.getElementById("day-pillar").value;
-
-  if (!ZODIAC_MAP[zodiac]) {
-    alert("请选择有效星座。");
-    return;
+renderer.domElement.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) drag.moved = true;
+  if (moveMode && drag.id && !preview) {
+    cast(e);
+    if (raycaster.ray.intersectPlane(groundPlane, intersection)) {
+      const item = room().items.find((i) => i.id === drag.id);
+      item.x =
+        Math.round(
+          Math.max(-5.3, Math.min(5.3, intersection.x + drag.offset.x)) * 10,
+        ) / 10;
+      item.z =
+        Math.round(
+          Math.max(-3.7, Math.min(3.7, intersection.z + drag.offset.z)) * 10,
+        ) / 10;
+      itemGroups.get(item.id).position.set(item.x, 0, item.z);
+      selectedId = item.id;
+      updateHighlight();
+      updateSelectionUI();
+      markDirty();
+    }
+  } else {
+    cameraAngle -= (e.clientX - drag.lastX) * 0.006;
+    cameraElevation = Math.max(
+      0.3,
+      Math.min(1.25, cameraElevation + (e.clientY - drag.lastY) * 0.004),
+    );
+    topView = false;
+    updateCamera();
   }
-  if (!isValidMbti(mbti)) {
-    alert("请选择有效 MBTI 类型。");
-    return;
-  }
-  if (!isValidDayPillar(dayPillar)) {
-    alert("请选择有效八字日柱。");
-    return;
-  }
-
-  result.innerHTML = renderResult({ gender, zodiac, mbti, dayPillar });
-  result.classList.remove("hidden");
+  drag.lastX = e.clientX;
+  drag.lastY = e.clientY;
 });
+renderer.domElement.addEventListener("pointerup", () => {
+  if (drag && !drag.moved && drag.id) {
+    if (preview) {
+      const item = room().items.find((i) => i.id === drag.id);
+      if (item.collectionId) showCollection(item.collectionId);
+    } else {
+      selectedId = drag.id;
+      switchDesignTab("display");
+      updateSelectionUI();
+      updateHighlight();
+    }
+  } else if (drag && !drag.moved && !preview) {
+    selectedId = null;
+    updateSelectionUI();
+    updateHighlight();
+  }
+  drag = null;
+});
+renderer.domElement.addEventListener("pointercancel", () => (drag = null));
+renderer.domElement.addEventListener(
+  "wheel",
+  (e) => {
+    e.preventDefault();
+    changeZoom(e.deltaY > 0 ? -0.055 : 0.055);
+  },
+  { passive: false },
+);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (preview) setPreview(false);
+    selectedId = null;
+    updateSelectionUI();
+    updateHighlight();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+    e.preventDefault();
+    save();
+  }
+});
+window.addEventListener("beforeunload", (e) => {
+  if (dirty) {
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
+await dbReady;
+updateRoomUI();
+buildRoom();
+resizeScene();
+renderer.setAnimationLoop(() => renderer.render(scene, camera));
